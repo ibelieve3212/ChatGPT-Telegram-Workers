@@ -272,23 +272,39 @@ export function chooseVideo(
         ladder.push({ tags: [], year: null, note: `${year} 年的没货，已放宽到全部年份` });
     }
 
-    for (const step of ladder) {
-        try {
-            const video = pickVideo(library, {
-                scope,
-                year: step.year,
-                tags: step.tags,
-                reroll: args.reroll,
-                avoid: options.avoid ?? null,
-                onlyIds,
-                minScore: options.minScore,
-                today: options.today,
-            });
-            return { video, note: step.note };
-        } catch (e) {
-            if (!(e instanceof LookupError)) {
-                throw e;
+    const tryLadder = (ids: Set<number> | null, prefix: string | null): ChooseResult | null => {
+        for (const step of ladder) {
+            try {
+                const video = pickVideo(library, {
+                    scope,
+                    year: step.year,
+                    tags: step.tags,
+                    reroll: args.reroll,
+                    avoid: options.avoid ?? null,
+                    onlyIds: ids,
+                    minScore: options.minScore,
+                    today: options.today,
+                });
+                const notes = [prefix, step.note].filter((note): note is string => Boolean(note));
+                return { video, note: notes.length > 0 ? notes.join('；') : null };
+            } catch (e) {
+                if (!(e instanceof LookupError)) {
+                    throw e;
+                }
             }
+        }
+        return null;
+    };
+
+    const picked = tryLadder(onlyIds, null);
+    if (picked) {
+        return picked;
+    }
+    // 精选池是站点某天的快照, 片库更新后 id 可能整批对不上; 不能因此报「没找到」, 退回全库。
+    if (onlyIds) {
+        const fallback = tryLadder(null, '精选池里的片子不在当前片库，已退回全库');
+        if (fallback) {
+            return fallback;
         }
     }
     throw new LookupError('没有符合条件的影片');

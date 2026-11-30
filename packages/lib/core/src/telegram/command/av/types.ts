@@ -9,6 +9,7 @@ export interface AvRankingAppearance {
 export interface AvActorLink {
     name: string;
     gender?: string | null;
+    slug?: string;
 }
 
 // filter-index.json 里的单条影片, 加上合并进来的榜单名次

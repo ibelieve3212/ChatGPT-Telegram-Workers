@@ -109,6 +109,72 @@ interface RankingIndex {
     videos: Array<{ videoId: number; rank?: number | null; rankingAppearances?: AvRankingAppearance[] }>;
 }
 
+// 2026-11 起站点改成列式: {"cols":["id","code",...],"videos":[[3,"IPX-811",...], ...]}
+// 旧格式仍是对象数组; 两种都吃, 否则列式会被当成"没有 coverUrl"整库丢光。
+interface ColumnarPayload {
+    cols?: string[];
+    videos?: unknown[];
+}
+
+function rowsAsObjects(payload: unknown): any[] {
+    const { cols, videos } = (payload ?? {}) as ColumnarPayload;
+    if (!Array.isArray(videos)) {
+        return [];
+    }
+    if (!Array.isArray(cols)) {
+        return videos as any[];
+    }
+    return videos.map((row) => {
+        if (!Array.isArray(row)) {
+            return row;
+        }
+        const out: Record<string, unknown> = {};
+        cols.forEach((col, index) => {
+            out[col] = row[index];
+        });
+        return out;
+    });
+}
+
+// 列式 scope: 0 有码 / 1 无码 / 2 FC2
+const SCOPE_BY_CODE: Record<number, string> = { 0: 'censored', 1: 'uncensored', 2: 'fc2' };
+
+function normalizeVideoRow(row: any): RawVideo | null {
+    // 旧对象格式已经是目标字段名
+    if (typeof row?.videoId === 'number') {
+        return row as RawVideo;
+    }
+    const id = Number(row?.id);
+    if (!Number.isFinite(id)) {
+        return null;
+    }
+    const date: string | undefined = row.date ?? row.releaseDate;
+    const cover = row.cover;
+    // 列式里 cover 是 0/1 标记, 封面地址按站点静态路径拼; 对象格式里是完整 URL。
+    const coverUrl = typeof cover === 'string'
+        ? cover
+        : cover
+            ? `https://static.javranking.cc/video/cover/${id}.webp`
+            : undefined;
+    const scope = typeof row.scope === 'number' ? SCOPE_BY_CODE[row.scope] : row.scope;
+    return {
+        videoId: id,
+        code: row.code,
+        title: row.title,
+        score: row.score,
+        coverUrl,
+        releaseDate: date,
+        year: typeof date === 'string' && /^\d{4}/.test(date) ? Number(date.slice(0, 4)) : row.year,
+        rating: row.rating,
+        ratingCount: row.ratingCount,
+        scope,
+        categoryIds: row.cats ?? row.categoryIds,
+        actorLinks: (row.actors ?? row.actorLinks)?.map((actor: any) => Array.isArray(actor)
+            ? { name: actor[1], slug: actor[0] }
+            : actor),
+    };
+}
+
 /**
  * 片库索引: filter-index.json(年份/范围/题材/评分) 合并 search-index.json(战力榜名次)。
  * 每条命令现拉, 约 6MB(gzip), 一两秒。榜单名次拉失败不影响选片, 只是不显示战绩。
@@ -125,16 +191,21 @@ export async function loadLibrary(): Promise<AvLibrary> {
     const ranks = new Map<number, { rank?: number | null; appearances: AvRankingAppearance[] }>();
     try {
         const search = await getJson<RankingIndex>(`${BASE}/${LOCALE}/search-index.json`);
-        for (const video of search.videos) {
-            ranks.set(video.videoId, { rank: video.rank, appearances: video.rankingAppearances ?? [] });
+        for (const video of rowsAsObjects(search)) {
+            const id = Number(video?.id ?? video?.videoId);
+            if (!Number.isFinite(id)) {
+                continue;
+            }
+            ranks.set(id, { rank: video.rank, appearances: video.rankingAppearances ?? [] });
         }
     } catch (e) {
         console.error('[av] 榜单名次合并失败, 将不显示战绩:', e);
     }
 
     const videos: AvVideo[] = [];
-    for (const raw of data.videos) {
-        if (!raw.coverUrl) {
+    for (const row of rowsAsObjects(data)) {
+        const raw = normalizeVideoRow(row);
+        if (!raw?.coverUrl) {
             continue;
         }
         const meta = ranks.get(raw.videoId);
