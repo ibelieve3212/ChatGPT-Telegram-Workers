@@ -178,8 +178,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1795662004;
-const BUILD_VERSION = "00c6804";
+const BUILD_TIMESTAMP = 1796046931;
+const BUILD_VERSION = "074dcd2";
 function createAgentUserConfig() {
   return Object.assign(
     {},
@@ -4188,23 +4188,37 @@ function chooseVideo(library, args, options = { useLuckyPool: true }) {
   if (year) {
     ladder.push({ tags: [], year: null, note: `${year} 年的没货，已放宽到全部年份` });
   }
-  for (const step of ladder) {
-    try {
-      const video = pickVideo(library, {
-        scope,
-        year: step.year,
-        tags: step.tags,
-        reroll: args.reroll,
-        avoid: options.avoid ?? null,
-        onlyIds,
-        minScore: options.minScore,
-        today: options.today
-      });
-      return { video, note: step.note };
-    } catch (e) {
-      if (!(e instanceof LookupError)) {
-        throw e;
+  const tryLadder = (ids, prefix) => {
+    for (const step of ladder) {
+      try {
+        const video = pickVideo(library, {
+          scope,
+          year: step.year,
+          tags: step.tags,
+          reroll: args.reroll,
+          avoid: options.avoid ?? null,
+          onlyIds: ids,
+          minScore: options.minScore,
+          today: options.today
+        });
+        const notes = [prefix, step.note].filter((note) => Boolean(note));
+        return { video, note: notes.length > 0 ? notes.join("；") : null };
+      } catch (e) {
+        if (!(e instanceof LookupError)) {
+          throw e;
+        }
       }
+    }
+    return null;
+  };
+  const picked = tryLadder(onlyIds, null);
+  if (picked) {
+    return picked;
+  }
+  if (onlyIds) {
+    const fallback = tryLadder(null, "精选池里的片子不在当前片库，已退回全库");
+    if (fallback) {
+      return fallback;
     }
   }
   throw new LookupError("没有符合条件的影片");
@@ -4402,6 +4416,53 @@ async function getText(url, tries = 3) {
 async function getJson(url, tries = 3) {
   return JSON.parse(await getText(url, tries));
 }
+function rowsAsObjects(payload) {
+  const { cols, videos } = payload ?? {};
+  if (!Array.isArray(videos)) {
+    return [];
+  }
+  if (!Array.isArray(cols)) {
+    return videos;
+  }
+  return videos.map((row) => {
+    if (!Array.isArray(row)) {
+      return row;
+    }
+    const out = {};
+    cols.forEach((col, index) => {
+      out[col] = row[index];
+    });
+    return out;
+  });
+}
+const SCOPE_BY_CODE = { 0: "censored", 1: "uncensored", 2: "fc2" };
+function normalizeVideoRow(row) {
+  if (typeof row?.videoId === "number") {
+    return row;
+  }
+  const id = Number(row?.id);
+  if (!Number.isFinite(id)) {
+    return null;
+  }
+  const date = row.date ?? row.releaseDate;
+  const cover = row.cover;
+  const coverUrl = typeof cover === "string" ? cover : cover ? `https://static.javranking.cc/video/cover/${id}.webp` : void 0;
+  const scope = typeof row.scope === "number" ? SCOPE_BY_CODE[row.scope] : row.scope;
+  return {
+    videoId: id,
+    code: row.code,
+    title: row.title,
+    score: row.score,
+    coverUrl,
+    releaseDate: date,
+    year: typeof date === "string" && /^\d{4}/.test(date) ? Number(date.slice(0, 4)) : row.year,
+    rating: row.rating,
+    ratingCount: row.ratingCount,
+    scope,
+    categoryIds: row.cats ?? row.categoryIds,
+    actorLinks: (row.actors ?? row.actorLinks)?.map((actor) => Array.isArray(actor) ? { name: actor[1], slug: actor[0] } : actor)
+  };
+}
 async function loadLibrary() {
   const data = await getJson(`${BASE}/${LOCALE}/filter-index.json`);
   const categories =  new Map();
@@ -4413,15 +4474,20 @@ async function loadLibrary() {
   const ranks =  new Map();
   try {
     const search = await getJson(`${BASE}/${LOCALE}/search-index.json`);
-    for (const video of search.videos) {
-      ranks.set(video.videoId, { rank: video.rank, appearances: video.rankingAppearances ?? [] });
+    for (const video of rowsAsObjects(search)) {
+      const id = Number(video?.id ?? video?.videoId);
+      if (!Number.isFinite(id)) {
+        continue;
+      }
+      ranks.set(id, { rank: video.rank, appearances: video.rankingAppearances ?? [] });
     }
   } catch (e) {
     console.error("[av] 榜单名次合并失败, 将不显示战绩:", e);
   }
   const videos = [];
-  for (const raw of data.videos) {
-    if (!raw.coverUrl) {
+  for (const row of rowsAsObjects(data)) {
+    const raw = normalizeVideoRow(row);
+    if (!raw?.coverUrl) {
       continue;
     }
     const meta = ranks.get(raw.videoId);
