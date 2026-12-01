@@ -28,6 +28,12 @@ import { chooseVideo, extractAvCode, findVideos, isHelpWord, LookupError, normCo
 // 每个会话上次推的是哪部, 「换一个」时避开它
 const LAST_PICK = new Map<number, number>();
 
+// 剧透封面要先下载再上传, 不能只把 URL 丢给 Telegram:
+// Bot API 对「服务器自己抓 URL」的媒体有忽略 has_spoiler 的情况(首次未缓存时尤其明显),
+// 上传字节则一定带 spoiler。下载失败仍然回退 URL, 卡片不能因此丢。
+const MAX_COVER_BYTES = 10 * 1024 * 1024;
+const COVER_FETCH_TIMEOUT_MS = 10_000;
+
 const HELP_TEXT = `🎬 <b>今天冲哪个</b>
 
 不带后缀就是默认推荐(同一天同一条件结果稳定, 跨天自动换):
@@ -157,28 +163,70 @@ export class AvCommandHandler implements CommandHandler {
         text: string,
     ): Promise<Response> {
         const tooLong = text.length > MAX_CAPTION;
+        const spoiler = ENV.AV_SPOILER;
         for (const url of coverCandidates(video, detail)) {
-            let resp: Response;
-            try {
-                resp = await sender.sendPhoto(url, {
-                    // 超过说明上限(1024)时先发图不带说明, 卡片另发一条, 避免截断丢链接
-                    caption: tooLong ? undefined : text,
-                    parseMode: 'HTML',
-                    hasSpoiler: ENV.AV_SPOILER,
-                });
-            } catch (e) {
-                // 网络层失败(15s 超时/连接被断)会直接抛, 不能让它打断后面的兜底
-                console.error(`[av] 封面请求异常, 换下一张: ${url}`, e);
-                continue;
+            // 开剧透时先下载字节自己上传; 下载失败退回 URL。
+            // 两次尝试共用同一份 caption/parse_mode, 免得上传被拒时把说明丢了。
+            const photos: Array<string | Blob> = [];
+            if (spoiler) {
+                const blob = await this.fetchCover(url);
+                if (blob) {
+                    photos.push(blob);
+                }
             }
-            if (resp.ok) {
-                return tooLong ? this.deliverText(sender, message, text) : resp;
+            photos.push(url);
+
+            for (const photo of photos) {
+                let resp: Response;
+                try {
+                    resp = await sender.sendPhoto(photo, {
+                        // 超过说明上限(1024)时先发图不带说明, 卡片另发一条, 避免截断丢链接
+                        caption: tooLong ? undefined : text,
+                        parseMode: 'HTML',
+                        hasSpoiler: spoiler,
+                    });
+                } catch (e) {
+                    // 网络层失败(15s 超时/连接被断)会直接抛, 不能让它打断后面的兜底
+                    console.error(`[av] 封面请求异常, 换下一张: ${url}`, e);
+                    continue;
+                }
+                if (resp.ok) {
+                    return tooLong ? this.deliverText(sender, message, text) : resp;
+                }
+                // 上传被拒(格式/大小)或这张封面发不出去(404 / Telegram 抓不到), 换下一种方式或下一张
+                console.error(`[av] 封面发不出去(${resp.status}), 换下一张: ${url}`, await bodySnippet(resp));
             }
-            // 这张封面发不出去(404 / Telegram 抓不到), 换下一张
-            console.error(`[av] 封面发不出去(${resp.status}), 换下一张: ${url}`, await bodySnippet(resp));
         }
         // 封面全挂: 发纯文本卡片
         return this.deliverText(sender, message, text);
+    }
+
+    /**
+     * 下载封面字节用于上传。
+     * 只接受 image/* 且不超过 10MB(Bot API 上传上限); 任何异常都返回 null, 由调用方回退 URL。
+     */
+    private async fetchCover(url: string): Promise<Blob | null> {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), COVER_FETCH_TIMEOUT_MS);
+        try {
+            const resp = await fetch(url, { signal: controller.signal });
+            if (!resp.ok) {
+                console.error(`[av] 封面下载失败(${resp.status}), 回退 URL: ${url}`);
+                return null;
+            }
+            const blob = await resp.blob();
+            const type = blob.type || resp.headers.get('content-type') || '';
+            if (blob.size === 0 || blob.size > MAX_COVER_BYTES || (type && !type.startsWith('image/'))) {
+                console.error(`[av] 封面不是可用图片(${type || 'unknown'}, ${blob.size}B), 回退 URL: ${url}`);
+                return null;
+            }
+            return blob;
+        } catch (e) {
+            console.error(`[av] 封面下载异常, 回退 URL: ${url}`, e);
+            return null;
+        } finally {
+            clearTimeout(timer);
+        }
     }
 
     /**

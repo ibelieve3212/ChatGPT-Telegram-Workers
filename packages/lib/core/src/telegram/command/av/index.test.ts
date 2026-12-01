@@ -103,6 +103,8 @@ beforeEach(() => {
     ENV.AV_DELETE_COMMAND = false;
     ENV.AV_SPOILER = true;
     ENV.AV_SYNOPSIS = true;
+    // 单元测试不联网: 默认让封面下载失败, 走 URL 兜底; 需要验证上传的分支自己 mock 成功。
+    jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
 });
 
 afterEach(() => {
@@ -154,6 +156,38 @@ describe('avCommandHandler', () => {
         expect(params.caption).toContain('MIAB-317');
         expect(params.caption).toContain('⏱ 130 分钟');
         expect(params.caption).toContain('📖 中文剧情一句。');
+    });
+
+    it('开剧透时先把封面下载成 Blob 再上传, 不依赖 Telegram 抓 URL', async () => {
+        mockLoadLibrary.mockResolvedValue(makeLibrary([makeVideo()]));
+        const bytes = new Uint8Array([1, 2, 3, 4]);
+        (globalThis.fetch as jest.Mock).mockResolvedValueOnce(new Response(bytes, {
+            status: 200,
+            headers: { 'content-type': 'image/webp' },
+        }));
+        await new AvCommandHandler().handle(commandMessage('/av'), '', createContext());
+        const params = mockSendPhoto.mock.calls[0][0];
+        expect(params.photo).toBeInstanceOf(Blob);
+        expect((params.photo as Blob).size).toBe(bytes.length);
+        expect(params.has_spoiler).toBe(true);
+    });
+
+    it('关掉 AV_SPOILER 时不下载封面, 直接发 URL', async () => {
+        ENV.AV_SPOILER = false;
+        mockLoadLibrary.mockResolvedValue(makeLibrary([makeVideo()]));
+        await new AvCommandHandler().handle(commandMessage('/av'), '', createContext());
+        const params = mockSendPhoto.mock.calls[0][0];
+        expect(globalThis.fetch).not.toHaveBeenCalled();
+        expect(params.photo).toBe('https://static.javranking.cc/video/cover/22.webp');
+        expect(params.has_spoiler).toBeUndefined();
+    });
+
+    it('封面下载失败时仍按 URL 发送, 卡片不能丢', async () => {
+        mockLoadLibrary.mockResolvedValue(makeLibrary([makeVideo()]));
+        await new AvCommandHandler().handle(commandMessage('/av'), '', createContext());
+        const params = mockSendPhoto.mock.calls[0][0];
+        expect(params.photo).toBe('https://static.javranking.cc/video/cover/22.webp');
+        expect(params.has_spoiler).toBe(true);
     });
 
     it('番号直查走 findVideos', async () => {
