@@ -210,8 +210,12 @@ export function parseArgs(parts: string[], library: AvLibrary): AvArgs {
     return args;
 }
 
+// 单次查询最多带回多少部: 真实数据里「相泽南」有 181 部, 旧默认值 5 会把绝大多数静默丢掉。
+// 300 足以覆盖常见演员的全部作品, 又能挡住「泽」这种一字宽查询一次拖出上千条。
+export const MAX_LOOKUP_HITS = 300;
+
 /** 按番号或演员名直查。番号会忽略 - _ 空格, 两种 FC2 写法都认。 */
-export function findVideos(library: AvLibrary, word: string, limit = 5): AvVideo[] {
+export function findVideos(library: AvLibrary, word: string, limit = MAX_LOOKUP_HITS): AvVideo[] {
     const target = normCode(word);
     let hits = library.videos.filter(video => normCode(video.code) === target);
     if (hits.length === 0) {

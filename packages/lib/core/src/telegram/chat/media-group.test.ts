@@ -270,6 +270,17 @@ describe('引用相册: 整组图片补给模型', () => {
         expect(imageParts(params).length).toBe(3);
     });
 
+    it('相册 5 张时引用第一张/最后一张也带全组', async () => {
+        // 用户(人)发的相册, bot 收到过整组: 引用哪一张都应该把 5 张一起给模型
+        recordMediaGroupImages('five', ['f1', 'f2', 'f3', 'f4', 'f5'], 111, 42);
+        for (const [position, fileId] of [[0, 'f1'], [4, 'f5']] as Array<[number, string]>) {
+            const message = quoteAlbumMessage(fileId, 'five');
+            const result = await extractUserMessage(message, createContext());
+            expect(`${position}:${imageParts(result.params).length}`).toBe(`${position}:5`);
+            expect(result.albumIncomplete).toBe(false);
+        }
+    });
+
     it('缓存未命中(bot 重启后引用旧相册)退化为只带选中的那张', async () => {
         const message = quoteAlbumMessage('file_2', 'g8');
         const { params } = await extractUserMessage(message, createContext());

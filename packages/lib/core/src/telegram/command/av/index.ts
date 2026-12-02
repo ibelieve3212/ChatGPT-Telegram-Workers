@@ -23,7 +23,7 @@ import { MessageSender } from '../../sender';
 import { attachLtx, coverCandidates, MAX_CAPTION, renderCard } from './card';
 import { CloudflareBlockedError, fetchDetail, fetchSynopsis, fillLuckyPool, loadLibrary } from './data';
 import { ltxLinks } from './ltx-store';
-import { chooseVideo, extractAvCode, findVideos, isHelpWord, LookupError, normCode, parseArgs, SCOPE_LABEL } from './pick';
+import { chooseVideo, extractAvCode, findVideos, isHelpWord, LookupError, MAX_LOOKUP_HITS, normCode, parseArgs, SCOPE_LABEL } from './pick';
 
 // 每个会话上次推的是哪部, 「换一个」时避开它
 const LAST_PICK = new Map<number, number>();
@@ -97,6 +97,8 @@ export class AvCommandHandler implements CommandHandler {
         if (args.unknown.length > 0) {
             // 没认出来的词先当番号 / 演员名直查
             const hits = findVideos(library, args.unknown[0]);
+            // 命中数被上限截断时不能谎报精确值(真实可能远多于 300)
+            const hitLabel = hits.length >= MAX_LOOKUP_HITS ? `${MAX_LOOKUP_HITS}+ 部` : `${hits.length} 部`;
             if (hits.length === 0) {
                 // 这个词已经按番号/演员名直查过了, 查不到就是"没找到",
                 // 不能说"没看懂": 像 FC2-4474892 这种标准番号格式用户一看就明白, 只是片库里没有
@@ -115,8 +117,8 @@ export class AvCommandHandler implements CommandHandler {
             if (hits.length > 1) {
                 const position = hits.findIndex(item => item.videoId === video.videoId) + 1;
                 note = args.reroll
-                    ? `「${args.unknown[0]}」匹配到 ${hits.length} 部，这是第 ${position} 部（按战力排序），再发「换一个」继续换`
-                    : `「${args.unknown[0]}」匹配到 ${hits.length} 部，给了战力最高的一部，想换就加「换一个」`;
+                    ? `「${args.unknown[0]}」匹配到 ${hitLabel}，这是第 ${position} 部（按战力排序），再发「换一个」继续换`
+                    : `「${args.unknown[0]}」匹配到 ${hitLabel}，给了战力最高的一部，想换就加「换一个」`;
             } else if (args.reroll) {
                 note = `「${args.unknown[0]}」只有 1 部匹配，换不了别的了`;
             } else if (args.scope && video.scope && args.scope !== video.scope) {

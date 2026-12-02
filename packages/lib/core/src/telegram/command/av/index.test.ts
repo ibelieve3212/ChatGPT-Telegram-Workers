@@ -211,6 +211,44 @@ describe('avCommandHandler', () => {
         expect(new Set(codes).size).toBe(3);
     });
 
+    it('命中超过 5 部时不截断: 注记显示真实部数, 换一部能轮到第 6 部', async () => {
+        // 真实数据里「相泽南」有 181 部, 以前 findVideos 的 limit=5 会把 176 部静默丢掉
+        const many = Array.from({ length: 8 }, (_, i) =>
+            makeVideo({
+                videoId: 500 + i,
+                code: `CCC-00${i + 1}`,
+                score: 1000 - i * 10,
+                actorLinks: [{ name: '相泽南' }],
+            }));
+        mockLoadLibrary.mockResolvedValue(makeLibrary(many));
+
+        await new AvCommandHandler().handle(commandMessage('/av 相泽南'), '相泽南', createContext());
+        expect(mockSendPhoto.mock.calls[0][0].caption).toContain('匹配到 8 部');
+
+        // 连按 6 次换一部: 第 6 次应该到第 6 部, 证明 5 之后的片子也能被换出来
+        const codes: string[] = [];
+        for (let i = 0; i < 6; i += 1) {
+            mockSendPhoto.mockClear();
+            const text = '/av 相泽南 换一部';
+            await new AvCommandHandler().handle(commandMessage(text), '相泽南 换一部', createContext());
+            codes.push(mockSendPhoto.mock.calls[0][0].caption.match(/CCC-\d{3}/)![0]);
+        }
+        expect(codes).toEqual(['CCC-002', 'CCC-003', 'CCC-004', 'CCC-005', 'CCC-006', 'CCC-007']);
+    });
+
+    it('命中超过上限时注记标明上限, 不谎报精确部数', async () => {
+        const many = Array.from({ length: 320 }, (_, i) =>
+            makeVideo({
+                videoId: 900 + i,
+                code: `DDD-${String(i + 1).padStart(3, '0')}`,
+                score: 5000 - i,
+                actorLinks: [{ name: '相泽南' }],
+            }));
+        mockLoadLibrary.mockResolvedValue(makeLibrary(many));
+        await new AvCommandHandler().handle(commandMessage('/av 相泽南'), '相泽南', createContext());
+        expect(mockSendPhoto.mock.calls[0][0].caption).toContain('300+ 部');
+    });
+
     it('只有一部匹配时 换一部 说明换不了, 而不是静默重复', async () => {
         mockLoadLibrary.mockResolvedValue(makeLibrary([
             makeVideo({ videoId: 41, code: 'BBB-001', actorLinks: [{ name: '相泽南' }] }),
