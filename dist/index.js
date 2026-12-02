@@ -178,8 +178,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1796199534;
-const BUILD_VERSION = "7ecec42";
+const BUILD_TIMESTAMP = 1796204525;
+const BUILD_VERSION = "e650285";
 function createAgentUserConfig() {
   return Object.assign(
     {},
@@ -1128,8 +1128,11 @@ function recordImageRender(counter, report) {
     target.failed += 1;
   }
 }
-function buildImageNotices(counter, extractFailed = 0) {
+function buildImageNotices(counter, extractFailed = 0, albumIncomplete = false) {
   const notices = [];
+  if (albumIncomplete) {
+    notices.push("⚠️ 你引用的是一条多图消息(相册), 但机器人只收到了其中被引用的那张。要总结整组, 请把这些图片直接转发或重新发给机器人。");
+  }
   if (extractFailed > 0) {
     notices.push(`⚠️ 有 ${extractFailed} 张图片未能从 Telegram 取到, 模型没有看到这些图片(可尝试重新发送图片)。`);
   }
@@ -3462,7 +3465,7 @@ function isReplyToThisBot(message, context) {
   const author = message.reply_to_message?.from;
   return !!author && `${author.id}` === `${context.SHARE_CONTEXT.botId}`;
 }
-async function chatWithMessage(message, params, context, modifier, imageMode = "none", imageExtractFailed = 0) {
+async function chatWithMessage(message, params, context, modifier, imageMode = "none", imageExtractFailed = 0, albumIncomplete = false) {
   const sender = MessageSender.fromMessage(context.SHARE_CONTEXT.botToken, message);
   let pendingIds = [];
   let replyIds = [];
@@ -3529,7 +3532,7 @@ ${fallback}` : void 0
     if (nextEnableTime !== null && nextEnableTime > Date.now()) {
       await new Promise((resolve) => setTimeout(resolve, (nextEnableTime ?? 0) - Date.now()));
     }
-    const notices = buildImageNotices(imageDiag, imageExtractFailed);
+    const notices = buildImageNotices(imageDiag, imageExtractFailed, albumIncomplete);
     const finalAnswer = notices.length > 0 ? `${answer}
 
 ${notices.join("\n")}` : answer;
@@ -3649,6 +3652,13 @@ function appendReferencedImageFileIds(referencedMessage, imageFileIds, botId) {
     }
   }
 }
+const ALBUM_MIN_SIZE = 2;
+function albumImageCount(referencedMessage, botId) {
+  if (!referencedMessage.media_group_id) {
+    return 0;
+  }
+  return getMediaGroupImageFileIds(referencedMessage.media_group_id, referencedMessage.chat.id, botId)?.length ?? 0;
+}
 async function extractUserMessage(message, context, albumMessages = null) {
   debugLog("[diag] ChatHandler 消息提取开始:", {
     hasText: !!(message.text || message.caption),
@@ -3689,6 +3699,7 @@ async function extractUserMessage(message, context, albumMessages = null) {
     recordMediaGroupImages(message.media_group_id, [ownImageFileId], message.chat.id, context.SHARE_CONTEXT.botId);
   }
   const referencedMessage = message.reply_to_message;
+  const albumIncomplete = !!referencedMessage && !!referencedMessage.media_group_id && albumImageCount(referencedMessage, context.SHARE_CONTEXT.botId) < ALBUM_MIN_SIZE;
   const isReplyToBot = isReplyToThisBot(message, context);
   const quote = message.quote?.text;
   let threadHandled = false;
@@ -3745,6 +3756,11 @@ The following is the referenced context: ${extraText}`;
 ` : ""}[引用原文]
 ${quote}`;
   }
+  if (albumIncomplete) {
+    text = `${text ? `${text}
+
+` : ""}[注意] 被引用的是一条多图消息(相册), 但只收到其中 ${imageFileIds.length} 张, 其余图片没有送达。回答时不要假设已看到整组。`;
+  }
   const hasImage = imageFileIds.length > 0;
   const imageMode = hasImage ? "image" : "none";
   const shouldAttachImage = imageMode !== "none";
@@ -3768,7 +3784,7 @@ ${quote}`;
     }
     params.content = contents;
   }
-  return { params, imageMode: urls.length > 0 ? imageMode : "none", imageExtractFailed };
+  return { params, imageMode: urls.length > 0 ? imageMode : "none", imageExtractFailed, albumIncomplete };
 }
 const INTERPOLATE_LOOP_REGEXP = /\{\{#each(?::(\w+))?\s+(\w+)\s+in\s+([\w.[\]]+)\}\}([\s\S]*?)\{\{\/each(?::\1)?\}\}/g;
 const INTERPOLATE_CONDITION_REGEXP = /\{\{#if(?::(\w+))?\s+([\w.[\]]+)\}\}([\s\S]*?)(?:\{\{#else(?::\1)?\}\}([\s\S]*?))?\{\{\/if(?::\1)?\}\}/g;
@@ -9834,7 +9850,7 @@ class ChatHandler {
       debugLog("[diag] ChatHandler 跳过: 图片消息没有可提取的图片内容");
       return null;
     }
-    const { params, imageMode, imageExtractFailed } = await extractUserMessage(message, context, albumMessages);
+    const { params, imageMode, imageExtractFailed, albumIncomplete } = await extractUserMessage(message, context, albumMessages);
     const content = params.content;
     debugLog("[diag] ChatHandler 消息提取完成:", {
       textLength: typeof content === "string" ? content.length : content.filter((item) => item.type === "text").reduce((sum, item) => sum + item.text.length, 0),
@@ -9844,7 +9860,7 @@ class ChatHandler {
       hasReply: !!message.reply_to_message,
       albumSize: albumMessages?.length ?? 0
     });
-    return chatWithMessage(message, params, context, null, imageMode, imageExtractFailed);
+    return chatWithMessage(message, params, context, null, imageMode, imageExtractFailed, albumIncomplete);
   };
 }
 class ImageEditHandler {
