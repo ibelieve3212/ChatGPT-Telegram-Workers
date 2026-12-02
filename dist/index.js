@@ -178,8 +178,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1796204525;
-const BUILD_VERSION = "e650285";
+const BUILD_TIMESTAMP = 1796212593;
+const BUILD_VERSION = "41ec0d9";
 function createAgentUserConfig() {
   return Object.assign(
     {},
@@ -7615,7 +7615,8 @@ function parseArgs(parts, library) {
   }
   return args;
 }
-function findVideos(library, word, limit = 5) {
+const MAX_LOOKUP_HITS = 300;
+function findVideos(library, word, limit = MAX_LOOKUP_HITS) {
   const target = normCode(word);
   let hits = library.videos.filter((video) => normCode(video.code) === target);
   if (hits.length === 0) {
@@ -8182,6 +8183,7 @@ class AvCommandHandler {
     let note = null;
     if (args.unknown.length > 0) {
       const hits = findVideos(library, args.unknown[0]);
+      const hitLabel = hits.length >= MAX_LOOKUP_HITS ? `${MAX_LOOKUP_HITS}+ 部` : `${hits.length} 部`;
       if (hits.length === 0) {
         return this.sendText(sender, message, `🔍 没找到：${args.unknown.join("、")}
 番号 / 演员名都没匹配上，试试 /av 帮助`);
@@ -8196,7 +8198,7 @@ class AvCommandHandler {
       }
       if (hits.length > 1) {
         const position = hits.findIndex((item) => item.videoId === video.videoId) + 1;
-        note = args.reroll ? `「${args.unknown[0]}」匹配到 ${hits.length} 部，这是第 ${position} 部（按战力排序），再发「换一个」继续换` : `「${args.unknown[0]}」匹配到 ${hits.length} 部，给了战力最高的一部，想换就加「换一个」`;
+        note = args.reroll ? `「${args.unknown[0]}」匹配到 ${hitLabel}，这是第 ${position} 部（按战力排序），再发「换一个」继续换` : `「${args.unknown[0]}」匹配到 ${hitLabel}，给了战力最高的一部，想换就加「换一个」`;
       } else if (args.reroll) {
         note = `「${args.unknown[0]}」只有 1 部匹配，换不了别的了`;
       } else if (args.scope && video.scope && args.scope !== video.scope) {
