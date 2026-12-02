@@ -41,6 +41,39 @@ describe('换一个的各种写法', () => {
         expect(args.tags).toEqual([]);
     });
 
+    it('无空格连写也认: 相泽南换一个', () => {
+        const args = parseArgs(['相泽南换一个'], lib);
+        expect(args.reroll).toBe(true);
+        expect(args.unknown).toEqual(['相泽南']);
+    });
+
+    it('句尾语气词不影响: 换一个吧 / 换一部呗', () => {
+        expect(parseArgs(['相泽南', '换一个吧'], lib)).toMatchObject({ reroll: true, unknown: ['相泽南'] });
+        expect(parseArgs(['相泽南', '换一部呗'], lib)).toMatchObject({ reroll: true, unknown: ['相泽南'] });
+        expect(parseArgs(['换一个吧'], lib).reroll).toBe(true);
+    });
+
+    it('连写里夹着条件也认: 相泽南换一个无码', () => {
+        const args = parseArgs(['相泽南换一个无码'], lib);
+        expect(args.reroll).toBe(true);
+        expect(args.scope).toBe('uncensored');
+        expect(args.unknown).toEqual(['相泽南']);
+    });
+
+    it('reroll 在前也认: 换个相泽南', () => {
+        expect(parseArgs(['换个相泽南'], lib)).toMatchObject({ reroll: true, unknown: ['相泽南'] });
+    });
+
+    it('换个 也算 reroll', () => {
+        expect(parseArgs(['相泽南', '换个'], lib)).toMatchObject({ reroll: true, unknown: ['相泽南'] });
+    });
+
+    it('番号不会被连写规则切断', () => {
+        const args = parseArgs(['SSIS-698'], lib);
+        expect(args.reroll).toBe(false);
+        expect(args.unknown).toEqual(['SSIS-698']);
+    });
+
     it('带年份/题材时 换一部 也生效', () => {
         const args = parseArgs(['无码', '2024', '巨乳', '换一部'], lib);
         expect(args.reroll).toBe(true);

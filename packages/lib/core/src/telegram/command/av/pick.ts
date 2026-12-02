@@ -31,6 +31,7 @@ const REROLL_WORDS = new Set([
     '换',
     '换一个',
     '换一部',
+    '换个',
     '换片',
     '换一部片',
     '再来',
@@ -133,39 +134,77 @@ export function matchCategory(word: string, library: AvLibrary): string | null {
     return fallback;
 }
 
-export function parseArgs(parts: string[], library: AvLibrary): AvArgs {
-    const args: AvArgs = { scope: null, year: null, tags: [], reroll: false, unknown: [] };
-    for (const raw of parts) {
-        const word = raw.trim().replace(/^#+/, '').toLowerCase();
-        if (!word) {
+// 句尾语气词: 用户会打「换一个吧」「换一部呗」
+const TAIL_PARTICLES = /[吧呗呀啊嘛哈哦呢]+$/u;
+// 连写切分只对中文 reroll 词生效, 避免把 ASCII 番号或 'r'/'next' 切掉
+const CJK_REROLL_WORDS = [...REROLL_WORDS]
+    .filter(word => CJK.test(word) && word.length >= 2)
+    .sort((a, b) => b.length - a.length);
+
+/**
+ * 把一个 token 展开成 0~2 个词: '相泽南换一个' -> ['相泽南', '换一个'],
+ * '换一个吧' -> ['换一个']。中文不写空格是常态, 这条兜住它。
+ */
+function expandToken(raw: string): string[] {
+    const word = raw.trim().replace(/^#+/, '');
+    if (!word) {
+        return [];
+    }
+    // 大小写留着后面当番号查, 这里只在判词时转小写
+    const bare = word.replace(TAIL_PARTICLES, '');
+    if (REROLL_WORDS.has(bare.toLowerCase())) {
+        return [bare];
+    }
+    for (const reroll of CJK_REROLL_WORDS) {
+        const at = bare.indexOf(reroll);
+        if (at < 0) {
             continue;
         }
-        if (REROLL_WORDS.has(word)) {
+        const head = bare.slice(0, at);
+        const tail = bare.slice(at + reroll.length);
+        if (head.length === 0) {
+            // '换个相泽南': reroll 在前, 后面还有关键词才切
+            return tail.length >= 2 ? [reroll, tail] : [bare];
+        }
+        // 前面至少留 2 个字符, 不然 '换一个' 自己会被切成空串 + 自己
+        if (head.length < 2) {
+            continue;
+        }
+        return tail ? [head, reroll, tail] : [head, reroll];
+    }
+    return [bare];
+}
+
+export function parseArgs(parts: string[], library: AvLibrary): AvArgs {
+    const args: AvArgs = { scope: null, year: null, tags: [], reroll: false, unknown: [] };
+    for (const word of parts.flatMap(expandToken)) {
+        const low = word.toLowerCase();
+        if (REROLL_WORDS.has(low)) {
             args.reroll = true;
             continue;
         }
-        if (/^(?:19|20)\d{2}$/.test(word)) {
-            args.year = Number.parseInt(word, 10);
+        if (/^(?:19|20)\d{2}$/.test(low)) {
+            args.year = Number.parseInt(low, 10);
             continue;
         }
-        if (SCOPE_WORDS[word]) {
-            args.scope = SCOPE_WORDS[word];
+        if (SCOPE_WORDS[low]) {
+            args.scope = SCOPE_WORDS[low];
             continue;
         }
-        if (IGNORED_WORDS.has(word)) {
+        if (IGNORED_WORDS.has(low)) {
             continue;
         }
         // 番号形状先按番号处理, 不给题材匹配的机会(否则会被短别名吃掉)
         if (looksLikeCode(word)) {
-            args.unknown.push(raw.trim().replace(/^#+/, ''));
+            args.unknown.push(word);
             continue;
         }
         const category = matchCategory(word, library);
         if (category) {
             args.tags.push(category);
         } else {
-            // 存去掉 # 的原词(保留大小写), 后面拿来当番号/演员名直查
-            args.unknown.push(raw.trim().replace(/^#+/, ''));
+            // 存归一化后的词, 后面拿来当番号/演员名直查
+            args.unknown.push(word);
         }
     }
     return args;
