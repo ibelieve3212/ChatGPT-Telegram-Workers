@@ -178,8 +178,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1796046931;
-const BUILD_VERSION = "074dcd2";
+const BUILD_TIMESTAMP = 1796170772;
+const BUILD_VERSION = "70c6644";
 function createAgentUserConfig() {
   return Object.assign(
     {},
@@ -4588,6 +4588,8 @@ function synopsisUsable(title, text, minLength = 40) {
   return !["破坏版", "破壞版", "破解"].some((word) => title.includes(word));
 }
 const LAST_PICK =  new Map();
+const MAX_COVER_BYTES = 10 * 1024 * 1024;
+const COVER_FETCH_TIMEOUT_MS = 1e4;
 const HELP_TEXT = `🎬 <b>今天冲哪个</b>
 
 不带后缀就是默认推荐(同一天同一条件结果稳定, 跨天自动换):
@@ -4691,24 +4693,58 @@ class AvCommandHandler {
   };
   async sendCard(sender, message, video, detail, text) {
     const tooLong = text.length > MAX_CAPTION;
+    const spoiler = ENV.AV_SPOILER;
     for (const url of coverCandidates(video, detail)) {
-      let resp;
-      try {
-        resp = await sender.sendPhoto(url, {
-          caption: tooLong ? void 0 : text,
-          parseMode: "HTML",
-          hasSpoiler: ENV.AV_SPOILER
-        });
-      } catch (e) {
-        console.error(`[av] 封面请求异常, 换下一张: ${url}`, e);
-        continue;
+      const photos = [];
+      if (spoiler) {
+        const blob = await this.fetchCover(url);
+        if (blob) {
+          photos.push(blob);
+        }
       }
-      if (resp.ok) {
-        return tooLong ? this.deliverText(sender, message, text) : resp;
+      photos.push(url);
+      for (const photo of photos) {
+        let resp;
+        try {
+          resp = await sender.sendPhoto(photo, {
+            caption: tooLong ? void 0 : text,
+            parseMode: "HTML",
+            hasSpoiler: spoiler
+          });
+        } catch (e) {
+          console.error(`[av] 封面请求异常, 换下一张: ${url}`, e);
+          continue;
+        }
+        if (resp.ok) {
+          return tooLong ? this.deliverText(sender, message, text) : resp;
+        }
+        console.error(`[av] 封面发不出去(${resp.status}), 换下一张: ${url}`, await bodySnippet(resp));
       }
-      console.error(`[av] 封面发不出去(${resp.status}), 换下一张: ${url}`, await bodySnippet(resp));
     }
     return this.deliverText(sender, message, text);
+  }
+  async fetchCover(url) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), COVER_FETCH_TIMEOUT_MS);
+    try {
+      const resp = await fetch(url, { signal: controller.signal });
+      if (!resp.ok) {
+        console.error(`[av] 封面下载失败(${resp.status}), 回退 URL: ${url}`);
+        return null;
+      }
+      const blob = await resp.blob();
+      const type = blob.type || resp.headers.get("content-type") || "";
+      if (blob.size === 0 || blob.size > MAX_COVER_BYTES || type && !type.startsWith("image/")) {
+        console.error(`[av] 封面不是可用图片(${type || "unknown"}, ${blob.size}B), 回退 URL: ${url}`);
+        return null;
+      }
+      return blob;
+    } catch (e) {
+      console.error(`[av] 封面下载异常, 回退 URL: ${url}`, e);
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
   }
   async deliverText(sender, message, text) {
     const resp = await this.trySend(() => this.sendText(sender, message, text), "HTML");
