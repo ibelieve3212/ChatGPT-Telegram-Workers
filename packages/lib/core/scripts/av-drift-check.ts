@@ -82,3 +82,22 @@ for (const query of queries) {
         }
     }
 }
+
+// 「换一个」轮转: 模拟同一会话连续发 相泽南 + 换一部, 看是否逐部切换且不重复
+const actorHits = findVideos(library, '相泽南');
+console.log(`
+相泽南命中 ${actorHits.length} 部: ${actorHits.map(v => v.code).join(', ')}`);
+let avoid: number | null = null;
+const seen: string[] = [];
+for (let i = 0; i < actorHits.length + 1; i += 1) {
+    const hits = actorHits;
+    let chosen = hits[0];
+    if (avoid !== null && hits.length > 1) {
+        const at = hits.findIndex(v => v.videoId === avoid);
+        chosen = hits[(at + 1 + hits.length) % hits.length];
+    }
+    seen.push(chosen.code);
+    avoid = chosen.videoId;
+}
+console.log(`轮转序列: ${seen.join(' -> ')}`);
+console.log(`是否逐部覆盖: ${new Set(seen.slice(0, actorHits.length)).size === actorHits.length ? '是' : '否'}`);

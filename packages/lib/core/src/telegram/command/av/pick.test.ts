@@ -25,6 +25,31 @@ function library(videos: AvVideo[]): AvLibrary {
     return { videos, categories, years: [2024, 2025], luckyIds: new Set(), durations: new Map() };
 }
 
+describe('换一个的各种写法', () => {
+    const lib = library([]);
+
+    it('换一部 / 下一个 / 换一个 都算 reroll', () => {
+        for (const word of ['换一部', '换一个', '换', '再来', '重来', '下一部', 'next', 'reroll', 'r']) {
+            expect(`${word}:${parseArgs([word], lib).reroll}`).toBe(`${word}:true`);
+        }
+    });
+
+    it('关键词后面的 换一部 不会污染查询词', () => {
+        const args = parseArgs(['相泽南', '换一部'], lib);
+        expect(args.reroll).toBe(true);
+        expect(args.unknown).toEqual(['相泽南']);
+        expect(args.tags).toEqual([]);
+    });
+
+    it('带年份/题材时 换一部 也生效', () => {
+        const args = parseArgs(['无码', '2024', '巨乳', '换一部'], lib);
+        expect(args.reroll).toBe(true);
+        expect(args.scope).toBe('uncensored');
+        expect(args.year).toBe(2024);
+        expect(args.tags).toEqual(['巨乳']);
+    });
+});
+
 describe('番号不能被当成题材', () => {
     // 真实分类里有「69体位」(id=?) 这类短名/别名; 线上 '.av SSIS-698' 曾因此被当成
     // 「69体位」随机抽一部, 返回完全无关的卡片。

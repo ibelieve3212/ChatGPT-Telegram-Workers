@@ -190,6 +190,39 @@ describe('avCommandHandler', () => {
         expect(params.has_spoiler).toBe(true);
     });
 
+    it('关键词后面带 换一个: 换下一部, 不是每次都推同一部', async () => {
+        const three = [
+            makeVideo({ videoId: 31, code: 'AAA-001', score: 900, actorLinks: [{ name: '相泽南' }] }),
+            makeVideo({ videoId: 32, code: 'AAA-002', score: 800, actorLinks: [{ name: '相泽南' }] }),
+            makeVideo({ videoId: 33, code: 'AAA-003', score: 700, actorLinks: [{ name: '相泽南' }] }),
+        ];
+        mockLoadLibrary.mockResolvedValue(makeLibrary(three));
+
+        const codes: string[] = [];
+        for (const text of ['/av 相泽南', '/av 相泽南 换一部', '/av 相泽南 换一部', '/av 相泽南 换一部']) {
+            mockSendPhoto.mockClear();
+            await new AvCommandHandler().handle(commandMessage(text), text.replace('/av', '').trim(), createContext());
+            codes.push(mockSendPhoto.mock.calls[0][0].caption.match(/[A-Z]{3}-\d{3}/)![0]);
+        }
+        // 第一次是战力最高的, 之后每次换下一部; 端到端不能重复
+        expect(codes[0]).toBe('AAA-001');
+        expect(codes[1]).toBe('AAA-002');
+        expect(codes[2]).toBe('AAA-003');
+        expect(new Set(codes).size).toBe(3);
+    });
+
+    it('只有一部匹配时 换一部 说明换不了, 而不是静默重复', async () => {
+        mockLoadLibrary.mockResolvedValue(makeLibrary([
+            makeVideo({ videoId: 41, code: 'BBB-001', actorLinks: [{ name: '相泽南' }] }),
+        ]));
+        await new AvCommandHandler().handle(commandMessage('/av 相泽南'), '相泽南', createContext());
+        mockSendPhoto.mockClear();
+        await new AvCommandHandler().handle(commandMessage('/av 相泽南 换一部'), '相泽南 换一部', createContext());
+        const caption = mockSendPhoto.mock.calls[0][0].caption;
+        expect(caption).toContain('BBB-001');
+        expect(caption).toContain('只有 1 部');
+    });
+
     it('番号直查时附带条件被忽略, 卡片上说明清楚', async () => {
         mockLoadLibrary.mockResolvedValue(makeLibrary([makeVideo({ scope: 'censored' })]));
         await new AvCommandHandler().handle(commandMessage('/av MIAB-317 无码'), 'MIAB-317 无码', createContext());

@@ -26,7 +26,25 @@ export const SCOPE_LABEL: Record<string, string> = {
     fc2: 'FC2',
 };
 
-const REROLL_WORDS = new Set(['换一个', '换', '再来', '重来', 'reroll', 'r']);
+// 「换一个」的各种写法: 用户实际会打 换一部 / 下一部 / 再抽一个
+const REROLL_WORDS = new Set([
+    '换',
+    '换一个',
+    '换一部',
+    '换片',
+    '换一部片',
+    '再来',
+    '再来一个',
+    '再来一部',
+    '重来',
+    '再抽',
+    '再抽一个',
+    '下一个',
+    '下一部',
+    'next',
+    'reroll',
+    'r',
+]);
 const HELP_WORDS = new Set(['帮助', 'help', '?', '？', '-h', '--help']);
 const IGNORED_WORDS = new Set(['全部', 'all', '随便', '随机']);
 

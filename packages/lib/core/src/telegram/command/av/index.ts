@@ -102,9 +102,23 @@ export class AvCommandHandler implements CommandHandler {
                 // 不能说"没看懂": 像 FC2-4474892 这种标准番号格式用户一看就明白, 只是片库里没有
                 return this.sendText(sender, message, `🔍 没找到：${args.unknown.join('、')}\n番号 / 演员名都没匹配上，试试 /av 帮助`);
             }
-            video = hits[0];
+            // 带关键词也能「换一个」: 命中多部时按战力序轮转, 避开这个会话上次推的那部;
+            // 只有一部时如实说明换不了, 不要静默重复同一张卡。
+            const chatId = message.chat.id;
+            const avoid = args.reroll ? LAST_PICK.get(chatId) ?? null : null;
+            if (avoid !== null && hits.length > 1) {
+                const at = hits.findIndex(item => item.videoId === avoid);
+                video = hits[(at + 1 + hits.length) % hits.length];
+            } else {
+                video = hits[0];
+            }
             if (hits.length > 1) {
-                note = `「${args.unknown[0]}」匹配到 ${hits.length} 部，给了战力最高的一部`;
+                const position = hits.findIndex(item => item.videoId === video.videoId) + 1;
+                note = args.reroll
+                    ? `「${args.unknown[0]}」匹配到 ${hits.length} 部，这是第 ${position} 部（按战力排序），再发「换一个」继续换`
+                    : `「${args.unknown[0]}」匹配到 ${hits.length} 部，给了战力最高的一部，想换就加「换一个」`;
+            } else if (args.reroll) {
+                note = `「${args.unknown[0]}」只有 1 部匹配，换不了别的了`;
             } else if (args.scope && video.scope && args.scope !== video.scope) {
                 // 番号是精确的, 不能因为附带条件就换成别的片; 但条件被忽略要说清楚
                 note = `${video.code} 是${SCOPE_LABEL[video.scope] ?? video.scope}作品，已忽略「${SCOPE_LABEL[args.scope] ?? args.scope}」条件`;
