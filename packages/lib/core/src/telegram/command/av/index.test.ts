@@ -190,6 +190,15 @@ describe('avCommandHandler', () => {
         expect(params.has_spoiler).toBe(true);
     });
 
+    it('番号直查时附带条件被忽略, 卡片上说明清楚', async () => {
+        mockLoadLibrary.mockResolvedValue(makeLibrary([makeVideo({ scope: 'censored' })]));
+        await new AvCommandHandler().handle(commandMessage('/av MIAB-317 无码'), 'MIAB-317 无码', createContext());
+        const caption = mockSendPhoto.mock.calls[0][0].caption;
+        // 番号是精确的: 仍然给这部, 但要标出「无码」这个条件没兑现
+        expect(caption).toContain('MIAB-317');
+        expect(caption).toContain('已忽略「无码」条件');
+    });
+
     it('番号直查走 findVideos', async () => {
         mockLoadLibrary.mockResolvedValue(makeLibrary([makeVideo(), makeVideo({ videoId: 33, code: 'MIAB-400', score: 100 })]));
         await new AvCommandHandler().handle(commandMessage('/av miab-317'), 'miab-317', createContext());

@@ -25,6 +25,47 @@ function library(videos: AvVideo[]): AvLibrary {
     return { videos, categories, years: [2024, 2025], luckyIds: new Set(), durations: new Map() };
 }
 
+describe('番号不能被当成题材', () => {
+    // 真实分类里有「69体位」(id=?) 这类短名/别名; 线上 '.av SSIS-698' 曾因此被当成
+    // 「69体位」随机抽一部, 返回完全无关的卡片。
+    const withShortCategory = (): AvLibrary => {
+        const categories = new Map([
+            [0, { id: 0, name: '中出', aliases: ['Creampie', '内射'] }],
+            // 线上真实数据: aliases 里就是 '69', 所以 'ssis-698' 曾被它吃掉
+            [42, { id: 42, name: '69体位', raw: '69体位', aliases: ['69', '69 Position'] }],
+            [10, { id: 10, name: '巨乳' }],
+        ]);
+        return { ...library([video({ videoId: 1 })]), categories };
+    };
+
+    it('番号 SSIS-698 不匹配到含 69 的题材', () => {
+        expect(matchCategory('SSIS-698', withShortCategory())).toBeNull();
+    });
+
+    it('输错一个数字的番号也不会漂移成题材', () => {
+        expect(matchCategory('SSIS-699', withShortCategory())).toBeNull();
+        expect(matchCategory('ssis698', withShortCategory())).toBeNull();
+    });
+
+    it('番号形状的参数直接进 unknown, 交给番号查询', () => {
+        const args = parseArgs(['SSIS-698'], withShortCategory());
+        expect(args.tags).toEqual([]);
+        expect(args.unknown).toEqual(['SSIS-698']);
+    });
+
+    it('番号和题材混着写时都认', () => {
+        const args = parseArgs(['巨乳', 'SSIS-698'], withShortCategory());
+        expect(args.tags).toEqual(['巨乳']);
+        expect(args.unknown).toEqual(['SSIS-698']);
+    });
+
+    it('题材短名本身仍然可用', () => {
+        expect(matchCategory('69体位', withShortCategory())).toBe('69体位');
+        expect(matchCategory('巨乳', withShortCategory())).toBe('巨乳');
+        expect(matchCategory('内射', withShortCategory())).toBe('中出');
+    });
+});
+
 describe('繁简/日文写法归一化', () => {
     // 片库来自 javranking zh-hans: 演员名是简体(相泽南)或原样假名(明里つむぎ)。
     it('演员名输入繁体也能命中简体库存', () => {

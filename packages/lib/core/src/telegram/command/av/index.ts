@@ -23,7 +23,7 @@ import { MessageSender } from '../../sender';
 import { attachLtx, coverCandidates, MAX_CAPTION, renderCard } from './card';
 import { CloudflareBlockedError, fetchDetail, fetchSynopsis, fillLuckyPool, loadLibrary } from './data';
 import { ltxLinks } from './ltx-store';
-import { chooseVideo, extractAvCode, findVideos, isHelpWord, LookupError, normCode, parseArgs } from './pick';
+import { chooseVideo, extractAvCode, findVideos, isHelpWord, LookupError, normCode, parseArgs, SCOPE_LABEL } from './pick';
 
 // 每个会话上次推的是哪部, 「换一个」时避开它
 const LAST_PICK = new Map<number, number>();
@@ -105,6 +105,11 @@ export class AvCommandHandler implements CommandHandler {
             video = hits[0];
             if (hits.length > 1) {
                 note = `「${args.unknown[0]}」匹配到 ${hits.length} 部，给了战力最高的一部`;
+            } else if (args.scope && video.scope && args.scope !== video.scope) {
+                // 番号是精确的, 不能因为附带条件就换成别的片; 但条件被忽略要说清楚
+                note = `${video.code} 是${SCOPE_LABEL[video.scope] ?? video.scope}作品，已忽略「${SCOPE_LABEL[args.scope] ?? args.scope}」条件`;
+            } else if (args.year && video.year && args.year !== video.year) {
+                note = `${video.code} 是 ${video.year} 年的作品，已忽略「${args.year}」条件`;
             }
         } else {
             const chatId = message.chat.id;

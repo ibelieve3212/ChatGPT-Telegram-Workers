@@ -59,9 +59,33 @@ export function extractAvCode(text?: string | null): string | null {
     return match ? match[0] : null;
 }
 
+const ASCII_WORD = /^\w+$/;
+// 假名 + 汉字: 只要含这两种字符之一就走「中文名字」的子串匹配
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+
+/**
+ * 看起来像番号: 纯 ASCII、同时含字母和数字、带长度。
+ * 这类参数不能再拿去比题材 —— 真实分类里有别名 '69', 'ssis-698'.includes('69')
+ * 会让整条番号被当成「69体位」, 随机抽出一部毫不相干的片子。
+ */
+export function looksLikeCode(word: string): boolean {
+    const text = word.trim();
+    if (text.length < 4 || !/^\w[\w-]*$/.test(text)) {
+        return false;
+    }
+    return /[a-z]/i.test(text) && /\d/.test(text);
+}
+
 // 题材名匹配: 先精确, 再子串(记录第一个命中作为兜底)
 export function matchCategory(word: string, library: AvLibrary): string | null {
+    if (looksLikeCode(word)) {
+        return null;
+    }
     const target = toSimplified(word).toLowerCase();
+    if (target.length < 2) {
+        return null;
+    }
+    const tokens = target.split(/[^a-z0-9]+/).filter(Boolean);
     let fallback: string | null = null;
     for (const category of library.categories.values()) {
         const names = [category.name, category.raw, ...(category.aliases ?? [])];
@@ -69,11 +93,21 @@ export function matchCategory(word: string, library: AvLibrary): string | null {
             if (!name) {
                 continue;
             }
-            const low = name.toLowerCase();
+            const low = toSimplified(name).toLowerCase();
             if (target === low) {
                 return category.name;
             }
-            if (fallback === null && (low.includes(target) || target.includes(low))) {
+            if (fallback !== null) {
+                continue;
+            }
+            if (!CJK.test(low) && ASCII_WORD.test(low)) {
+                // 纯 ASCII 名字只认「整词」, 不做子串: '69' 不该命中 'ssis-698'
+                if (tokens.includes(low)) {
+                    fallback = category.name;
+                }
+                continue;
+            }
+            if (low.length >= 2 && (low.includes(target) || target.includes(low))) {
                 fallback = category.name;
             }
         }
@@ -101,6 +135,11 @@ export function parseArgs(parts: string[], library: AvLibrary): AvArgs {
             continue;
         }
         if (IGNORED_WORDS.has(word)) {
+            continue;
+        }
+        // 番号形状先按番号处理, 不给题材匹配的机会(否则会被短别名吃掉)
+        if (looksLikeCode(word)) {
+            args.unknown.push(raw.trim().replace(/^#+/, ''));
             continue;
         }
         const category = matchCategory(word, library);
