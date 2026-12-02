@@ -25,6 +25,32 @@ function library(videos: AvVideo[]): AvLibrary {
     return { videos, categories, years: [2024, 2025], luckyIds: new Set(), durations: new Map() };
 }
 
+describe('繁简/日文写法归一化', () => {
+    // 片库来自 javranking zh-hans: 演员名是简体(相泽南)或原样假名(明里つむぎ)。
+    it('演员名输入繁体也能命中简体库存', () => {
+        const lib = library([video({ videoId: 7, actorLinks: [{ name: '相泽南' }] })]);
+        expect(findVideos(lib, '相澤南').length).toBe(1);
+    });
+
+    it('演员名输入日文新字体也能命中简体库存', () => {
+        const lib = library([video({ videoId: 8, actorLinks: [{ name: '泽井美空' }] })]);
+        expect(findVideos(lib, '沢井美空').length).toBe(1);
+    });
+
+    it('库存是假名时, 假名原样可查', () => {
+        const lib = library([video({ videoId: 9, actorLinks: [{ name: '明里つむぎ' }] })]);
+        expect(findVideos(lib, '明里つむぎ').length).toBe(1);
+    });
+
+    it('题材名输入繁体也能命中简体分类', () => {
+        const categories = new Map([
+            [1, { id: 1, name: '颜射' }],
+        ]);
+        const lib: AvLibrary = { ...library([]), categories };
+        expect(matchCategory('顏射', lib)).toBe('颜射');
+    });
+});
+
 describe('normCode', () => {
     it('去掉分隔符并转小写', () => {
         expect(normCode('MIAB-009')).toBe('miab009');

@@ -1,5 +1,6 @@
 // /av 的参数解析与选片。纯函数, 不碰网络, 便于单测。
 import type { AvArgs, AvLibrary, AvVideo } from './types';
+import { toSimplified } from './t2s';
 
 // 有码 / 无码 / FC2 的各种叫法
 const SCOPE_WORDS: Record<string, string> = {
@@ -60,7 +61,7 @@ export function extractAvCode(text?: string | null): string | null {
 
 // 题材名匹配: 先精确, 再子串(记录第一个命中作为兜底)
 export function matchCategory(word: string, library: AvLibrary): string | null {
-    const target = word.toLowerCase();
+    const target = toSimplified(word).toLowerCase();
     let fallback: string | null = null;
     for (const category of library.categories.values()) {
         const names = [category.name, category.raw, ...(category.aliases ?? [])];
@@ -121,8 +122,9 @@ export function findVideos(library: AvLibrary, word: string, limit = 5): AvVideo
         hits = library.videos.filter(video => target !== '' && normCode(video.code).includes(target));
     }
     if (hits.length === 0 && target.length >= 2) {
+        const query = toSimplified(target);
         hits = library.videos.filter(video =>
-            (video.actorLinks ?? []).some(actor => (actor.name ?? '').toLowerCase().includes(target)));
+            (video.actorLinks ?? []).some(actor => toSimplified(actor.name ?? '').toLowerCase().includes(query)));
     }
     return hits.sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, limit);
 }
