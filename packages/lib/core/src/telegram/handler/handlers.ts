@@ -312,7 +312,7 @@ export class ChatHandler implements MessageHandler {
             debugLog('[diag] ChatHandler 跳过: 图片消息没有可提取的图片内容');
             return null;
         }
-        const { params, imageMode, imageExtractFailed } = await extractUserMessage(message, context, albumMessages);
+        const { params, imageMode, imageExtractFailed, albumIncomplete } = await extractUserMessage(message, context, albumMessages);
         const content = params.content;
         debugLog('[diag] ChatHandler 消息提取完成:', {
             textLength: typeof content === 'string' ? content.length : content.filter(item => item.type === 'text').reduce((sum, item) => sum + item.text.length, 0),
@@ -322,6 +322,6 @@ export class ChatHandler implements MessageHandler {
             hasReply: !!message.reply_to_message,
             albumSize: albumMessages?.length ?? 0,
         });
-        return chatWithMessage(message, params, context, null, imageMode, imageExtractFailed);
+        return chatWithMessage(message, params, context, null, imageMode, imageExtractFailed, albumIncomplete);
     };
 }

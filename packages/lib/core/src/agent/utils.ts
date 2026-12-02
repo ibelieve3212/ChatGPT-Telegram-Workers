@@ -28,8 +28,12 @@ export function recordImageRender(counter: ImageDiagCounter, report: ImageRender
  * 根据统计结果生成用户可见提示。
  * 以前图片丢失是完全静默的, 用户只能从"模型好像不记得图"去猜, 这里明确告知。
  */
-export function buildImageNotices(counter: ImageDiagCounter, extractFailed: number = 0): string[] {
+export function buildImageNotices(counter: ImageDiagCounter, extractFailed: number = 0, albumIncomplete: boolean = false): string[] {
     const notices: string[] = [];
+    if (albumIncomplete) {
+        // 相册在 Bot API 里是多条独立消息, 我们只收到被引用的那张时, 其余图片无从获取
+        notices.push('⚠️ 你引用的是一条多图消息(相册), 但机器人只收到了其中被引用的那张。要总结整组, 请把这些图片直接转发或重新发给机器人。');
+    }
     if (extractFailed > 0) {
         notices.push(`⚠️ 有 ${extractFailed} 张图片未能从 Telegram 取到, 模型没有看到这些图片(可尝试重新发送图片)。`);
     }

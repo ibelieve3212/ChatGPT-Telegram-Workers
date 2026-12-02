@@ -156,6 +156,15 @@ function imageParts(params: any): any[] {
     return Array.isArray(params.content) ? params.content.filter((item: any) => item.type === 'image') : [];
 }
 
+function textOf(params: any): string {
+    if (typeof params.content === 'string') {
+        return params.content;
+    }
+    return Array.isArray(params.content)
+        ? params.content.filter((item: any) => item.type === 'text').map((item: any) => item.text).join(' ')
+        : '';
+}
+
 describe('相册收集(collectMediaGroup)', () => {
     it('同组多条消息在静默期后拿到同一份升序数组', async () => {
         const m1 = albumPhotoMessage(2, 'file_2', 'g1');
@@ -267,6 +276,33 @@ describe('引用相册: 整组图片补给模型', () => {
 
         expect(imageParts(params).length).toBe(1);
         expect(String(imageParts(params)[0].image)).toContain('file_2');
+    });
+
+    it('整组没收到(如相册由其他 bot 发)时明确告知模型只拿到一张', async () => {
+        const message = quoteAlbumMessage('other_bot_img', 'foreign');
+        const result = await extractUserMessage(message, createContext());
+
+        expect(imageParts(result.params).length).toBe(1);
+        // media_group_id 意味着这组至少 2 张, 只拿到 1 张必须说出来, 不能静默假装是全部
+        expect(result.albumIncomplete).toBe(true);
+        expect(textOf(result.params)).toContain('只收到');
+    });
+
+    it('只收到整组中的一张也算不完整', async () => {
+        recordMediaGroupImages('partial', ['file_1'], 111, 42);
+        const message = quoteAlbumMessage('file_1', 'partial');
+        const result = await extractUserMessage(message, createContext());
+
+        expect(result.albumIncomplete).toBe(true);
+    });
+
+    it('整组收到时不加提示', async () => {
+        recordMediaGroupImages('full', ['file_1', 'file_2', 'file_3'], 111, 42);
+        const message = quoteAlbumMessage('file_2', 'full');
+        const result = await extractUserMessage(message, createContext());
+
+        expect(result.albumIncomplete).toBe(false);
+        expect(textOf(result.params)).not.toContain('只收到');
     });
 
     it('被引用消息不属于相册时保持原行为(单张)', async () => {

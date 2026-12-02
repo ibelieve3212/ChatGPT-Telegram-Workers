@@ -17,7 +17,7 @@ function isReplyToThisBot(message: Telegram.Message, context: WorkerContext): bo
     return !!author && `${author.id}` === `${context.SHARE_CONTEXT.botId}`;
 }
 
-export async function chatWithMessage(message: Telegram.Message, params: UserMessageItem | null, context: WorkerContext, modifier: HistoryModifier | null, imageMode: ImageRequestMode = 'none', imageExtractFailed: number = 0): Promise<Response> {
+export async function chatWithMessage(message: Telegram.Message, params: UserMessageItem | null, context: WorkerContext, modifier: HistoryModifier | null, imageMode: ImageRequestMode = 'none', imageExtractFailed: number = 0, albumIncomplete: boolean = false): Promise<Response> {
     const sender = MessageSender.fromMessage(context.SHARE_CONTEXT.botToken, message);
     let pendingIds: number[] = [];
     let replyIds: number[] = [];
@@ -92,7 +92,7 @@ export async function chatWithMessage(message: Telegram.Message, params: UserMes
         }
         // 图片没能真正送到模型时明确告知用户(以前是完全静默的),
         // 避免"模型好像不记得我发过的图片"这种无法自证的体验。
-        const notices = buildImageNotices(imageDiag, imageExtractFailed);
+        const notices = buildImageNotices(imageDiag, imageExtractFailed, albumIncomplete);
         const finalAnswer = notices.length > 0 ? `${answer}\n\n${notices.join('\n')}` : answer;
         // 预览不算最终回答；只有完整正文及独立代码块确认送达后才登记问答和回复锚点。
         const previewIds = sender.getSentMessageIds();
@@ -221,6 +221,8 @@ export interface ExtractedUserMessage {
     imageMode: ImageRequestMode;
     /** 取图失败(无法从 Telegram 拿到图片地址)的数量, 用于提示用户 */
     imageExtractFailed: number;
+    /** 被引用的是多图相册, 但我们只拿到其中一部分(其余图片从未送达) */
+    albumIncomplete: boolean;
 }
 
 // 引用的消息属于相册时, 把整组图片都带上。
@@ -238,6 +240,17 @@ function appendReferencedImageFileIds(referencedMessage: Telegram.Message, image
             imageFileIds.push(id);
         }
     }
+}
+
+// 相册(media_group_id)至少 2 张: 缓存里不足 2 张说明整组没有全部送达
+// (相册由其它 bot 发、我们当时不在群里、或超过缓存 TTL), 这种情况要让模型知道。
+const ALBUM_MIN_SIZE = 2;
+
+function albumImageCount(referencedMessage: Telegram.Message, botId: number): number {
+    if (!referencedMessage.media_group_id) {
+        return 0;
+    }
+    return getMediaGroupImageFileIds(referencedMessage.media_group_id, referencedMessage.chat.id, botId)?.length ?? 0;
 }
 
 export async function extractUserMessage(message: Telegram.Message, context: WorkerContext, albumMessages: Telegram.Message[] | null = null): Promise<ExtractedUserMessage> {
@@ -284,6 +297,10 @@ export async function extractUserMessage(message: Telegram.Message, context: Wor
         recordMediaGroupImages(message.media_group_id, [ownImageFileId], message.chat.id, context.SHARE_CONTEXT.botId);
     }
     const referencedMessage = message.reply_to_message;
+    // 被引用的是相册时, 缓存里不足 2 张就说明整组没送达: 记下来, 后面明确告诉模型和用户
+    const albumIncomplete = !!referencedMessage
+        && !!referencedMessage.media_group_id
+        && albumImageCount(referencedMessage, context.SHARE_CONTEXT.botId) < ALBUM_MIN_SIZE;
     const isReplyToBot = isReplyToThisBot(message, context);
     const quote = message.quote?.text;
     // 人类讨论沿 Telegram 的回复关系回溯；本 bot 的问答链从会话记录里按消息 ID 查找。
@@ -336,6 +353,10 @@ export async function extractUserMessage(message: Telegram.Message, context: Wor
     if (quote && !quoteInThread) {
         text = `${text ? `${text}\n\n` : ''}[引用原文]\n${quote}`;
     }
+    if (albumIncomplete) {
+        // 别让模型把「一张」当成「全部」: media_group_id 说明原消息是多图, 我们只拿到了其中一部分
+        text = `${text ? `${text}\n\n` : ''}[注意] 被引用的是一条多图消息(相册), 但只收到其中 ${imageFileIds.length} 张, 其余图片没有送达。回答时不要假设已看到整组。`;
+    }
     const hasImage = imageFileIds.length > 0;
     // 激进版: 不再判断文字是否需要识图, 有图就附图全量发送(gpt-free 默认支持识图)
     const imageMode: ImageRequestMode = hasImage ? 'image' : 'none';
@@ -364,7 +385,7 @@ export async function extractUserMessage(message: Telegram.Message, context: Wor
         }
         params.content = contents;
     }
-    return { params, imageMode: urls.length > 0 ? imageMode : 'none', imageExtractFailed };
+    return { params, imageMode: urls.length > 0 ? imageMode : 'none', imageExtractFailed, albumIncomplete };
 }
 
 export async function extractUserMessageItem(message: Telegram.Message, context: WorkerContext): Promise<UserMessageItem> {
