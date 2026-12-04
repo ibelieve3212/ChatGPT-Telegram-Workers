@@ -83,6 +83,27 @@ describe('换一个的各种写法', () => {
     });
 });
 
+describe('量词变体都算 reroll', () => {
+    const lib = library([]);
+
+    it('换一批 / 来一批 / 下一批 都认', () => {
+        for (const word of ['换一批', '换一批片', '换一次', '换一张', '换一组', '再来一批', '下一批', '再抽一批', '另来一个', '下个']) {
+            expect(`${word}:${parseArgs([word], lib).reroll}`).toBe(`${word}:true`);
+        }
+    });
+
+    it('量词后面跟关键词照样切开', () => {
+        expect(parseArgs(['相泽南', '换一批'], lib)).toMatchObject({ reroll: true, unknown: ['相泽南'] });
+        expect(parseArgs(['相泽南换一批'], lib)).toMatchObject({ reroll: true, unknown: ['相泽南'] });
+    });
+
+    it('裸量词不算 reroll', () => {
+        for (const word of ['一批', '一个', '部']) {
+            expect(`${word}:${parseArgs([word], lib).reroll}`).toBe(`${word}:false`);
+        }
+    });
+});
+
 describe('命令词的繁简转换', () => {
     const lib = library([]);
 
