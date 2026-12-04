@@ -1,5 +1,5 @@
 import type { AvLibrary, AvVideo } from './types';
-import { chooseVideo, extractAvCode, findVideos, LookupError, matchCategory, normCode, parseArgs, pickVideo } from './pick';
+import { chooseVideo, extractAvCode, findVideos, isHelpWord, LookupError, matchCategory, normCode, parseArgs, pickVideo } from './pick';
 
 function video(partial: Partial<AvVideo> & { videoId: number }): AvVideo {
     return {
@@ -80,6 +80,37 @@ describe('换一个的各种写法', () => {
         expect(args.scope).toBe('uncensored');
         expect(args.year).toBe(2024);
         expect(args.tags).toEqual(['巨乳']);
+    });
+});
+
+describe('命令词的繁简转换', () => {
+    const lib = library([]);
+
+    it('繁体「換一個」也认作 reroll', () => {
+        expect(parseArgs(['換一個'], lib).reroll).toBe(true);
+        expect(parseArgs(['相澤南', '換一部'], lib)).toMatchObject({ reroll: true, unknown: ['相澤南'] });
+    });
+
+    it('繁体「再來一個」「下一個」「換個」都认', () => {
+        for (const word of ['再來一個', '下一個', '換個', '重來']) {
+            expect(`${word}:${parseArgs([word], lib).reroll}`).toBe(`${word}:true`);
+        }
+    });
+
+    it('繁体范围和忽略词也认', () => {
+        expect(parseArgs(['無碼'], lib).scope).toBe('uncensored');
+        expect(parseArgs(['騎兵'], lib).scope).toBe('censored');
+        expect(parseArgs(['隨便'], lib).unknown).toEqual([]);
+        expect(parseArgs(['隨機'], lib).unknown).toEqual([]);
+    });
+
+    it('繁体「幫助」算帮助', () => {
+        expect(isHelpWord('幫助')).toBe(true);
+        expect(isHelpWord('說明')).toBe(false);
+    });
+
+    it('繁体连写也能切开', () => {
+        expect(parseArgs(['相澤南換一個'], lib)).toMatchObject({ reroll: true, unknown: ['相澤南'] });
     });
 });
 

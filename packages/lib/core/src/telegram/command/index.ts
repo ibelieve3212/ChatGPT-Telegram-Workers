@@ -11,6 +11,7 @@ import { withPending } from '../pending';
 import { MessageSender } from '../sender';
 import { loadChatRoleWithContext } from './auth';
 import { AvCommandHandler, DotAvCommandHandler } from './av';
+import { toSimplified } from './av/t2s';
 import { matchesCommand, parseCommand } from './parse';
 import {
     ChatCommandHandler,
@@ -166,8 +167,26 @@ async function handlePluginCommand(message: Telegram.Message, command: string, r
     }
 }
 
+/**
+ * 命令头也认繁体: /生圖 -> /生图, .生圖 -> .生图。
+ * 只转第一个空格前的命令名, 后面的正文一个字都不动。
+ */
+export function normalizeCommandHead(text: string): string {
+    const value = text.trim();
+    const boundary = value.search(/\s/);
+    const head = boundary < 0 ? value : value.slice(0, boundary);
+    if (!/^[/.]/.test(head)) {
+        return text;
+    }
+    const simplified = toSimplified(head);
+    if (simplified === head) {
+        return text;
+    }
+    return boundary < 0 ? simplified : simplified + value.slice(boundary);
+}
+
 export async function handleCommandMessage(message: Telegram.Message, context: WorkerContext): Promise<Response | null> {
-    let text = (message.text || message.caption || '').trim();
+    let text = normalizeCommandHead((message.text || message.caption || '').trim());
     context.commandReplyIds = new Set();
 
     const parsed = parseCommand(text);

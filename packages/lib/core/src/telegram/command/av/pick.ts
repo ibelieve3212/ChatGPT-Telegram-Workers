@@ -50,7 +50,8 @@ const HELP_WORDS = new Set(['帮助', 'help', '?', '？', '-h', '--help']);
 const IGNORED_WORDS = new Set(['全部', 'all', '随便', '随机']);
 
 export function isHelpWord(word: string): boolean {
-    return HELP_WORDS.has(word.trim().replace(/^#+/, '').toLowerCase());
+    // 命令词统一按简体比对: 用户打「幫助」也要认
+    return HELP_WORDS.has(toSimplified(word.trim().replace(/^#+/, '')).toLowerCase());
 }
 
 /**
@@ -150,13 +151,15 @@ function expandToken(raw: string): string[] {
     if (!word) {
         return [];
     }
-    // 大小写留着后面当番号查, 这里只在判词时转小写
+    // 大小写留着后面当番号查; 判词时先繁->简再转小写(「換一個」要认成 reroll)
     const bare = word.replace(TAIL_PARTICLES, '');
-    if (REROLL_WORDS.has(bare.toLowerCase())) {
+    if (REROLL_WORDS.has(toSimplified(bare).toLowerCase())) {
         return [bare];
     }
+    // 连写切分在简体形上做, 再按长度换算回原词: '相澤南換一個' -> '相澤南' + '換一個'
+    const simplified = toSimplified(bare);
     for (const reroll of CJK_REROLL_WORDS) {
-        const at = bare.indexOf(reroll);
+        const at = simplified.indexOf(reroll);
         if (at < 0) {
             continue;
         }
@@ -178,7 +181,8 @@ function expandToken(raw: string): string[] {
 export function parseArgs(parts: string[], library: AvLibrary): AvArgs {
     const args: AvArgs = { scope: null, year: null, tags: [], reroll: false, unknown: [] };
     for (const word of parts.flatMap(expandToken)) {
-        const low = word.toLowerCase();
+        // 关键词(换一个/无码/帮助/随便...)按简体判定, 题材与演员名各自还会再归一
+        const low = toSimplified(word).toLowerCase();
         if (REROLL_WORDS.has(low)) {
             args.reroll = true;
             continue;
