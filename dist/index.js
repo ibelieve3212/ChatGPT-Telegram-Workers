@@ -178,8 +178,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1796355652;
-const BUILD_VERSION = "897c718";
+const BUILD_TIMESTAMP = 1796355924;
+const BUILD_VERSION = "57364be";
 function createAgentUserConfig() {
   return Object.assign(
     {},
@@ -7472,25 +7472,23 @@ const SCOPE_LABEL = {
   uncensored: "无码",
   fc2: "FC2"
 };
-const REROLL_WORDS =  new Set([
-  "换",
-  "换一个",
-  "换一部",
-  "换个",
-  "换片",
-  "换一部片",
-  "再来",
-  "再来一个",
-  "再来一部",
-  "重来",
-  "再抽",
-  "再抽一个",
-  "下一个",
-  "下一部",
-  "next",
-  "reroll",
-  "r"
-]);
+const REROLL_VERBS = ["换", "另", "再", "重", "下"];
+const REROLL_MIDDLES = ["", "来", "抽", "换"];
+const REROLL_UNITS = ["", "一个", "一部", "一批", "一张", "一片", "一套", "一组", "一条", "一批片", "一次", "一遍", "个", "部", "张", "批", "片", "套", "组", "条", "次"];
+const REROLL_WORDS =  new Set(["next", "reroll", "r"]);
+for (const verb of REROLL_VERBS) {
+  for (const middle of REROLL_MIDDLES) {
+    if (middle === "换" && verb !== "再") {
+      continue;
+    }
+    if (verb === "下" && (middle === "来" || middle === "抽")) {
+      continue;
+    }
+    for (const unit of REROLL_UNITS) {
+      REROLL_WORDS.add(`${verb}${middle}${unit}`);
+    }
+  }
+}
 const HELP_WORDS =  new Set(["帮助", "help", "?", "？", "-h", "--help"]);
 const IGNORED_WORDS =  new Set(["全部", "all", "随便", "随机"]);
 function isHelpWord(word) {
