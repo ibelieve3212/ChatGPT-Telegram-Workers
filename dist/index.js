@@ -178,8 +178,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1796215592;
-const BUILD_VERSION = "015de9a";
+const BUILD_TIMESTAMP = 1796355652;
+const BUILD_VERSION = "897c718";
 function createAgentUserConfig() {
   return Object.assign(
     {},
@@ -7494,7 +7494,7 @@ const REROLL_WORDS =  new Set([
 const HELP_WORDS =  new Set(["帮助", "help", "?", "？", "-h", "--help"]);
 const IGNORED_WORDS =  new Set(["全部", "all", "随便", "随机"]);
 function isHelpWord(word) {
-  return HELP_WORDS.has(word.trim().replace(/^#+/, "").toLowerCase());
+  return HELP_WORDS.has(toSimplified(word.trim().replace(/^#+/, "")).toLowerCase());
 }
 function normCode(code) {
   let out = (code ?? "").replace(/[-_\s]/g, "").toLowerCase();
@@ -7563,11 +7563,12 @@ function expandToken(raw) {
     return [];
   }
   const bare = word.replace(TAIL_PARTICLES, "");
-  if (REROLL_WORDS.has(bare.toLowerCase())) {
+  if (REROLL_WORDS.has(toSimplified(bare).toLowerCase())) {
     return [bare];
   }
+  const simplified = toSimplified(bare);
   for (const reroll of CJK_REROLL_WORDS) {
-    const at = bare.indexOf(reroll);
+    const at = simplified.indexOf(reroll);
     if (at < 0) {
       continue;
     }
@@ -7586,7 +7587,7 @@ function expandToken(raw) {
 function parseArgs(parts, library) {
   const args = { scope: null, year: null, tags: [], reroll: false, unknown: [] };
   for (const word of parts.flatMap(expandToken)) {
-    const low = word.toLowerCase();
+    const low = toSimplified(word).toLowerCase();
     if (REROLL_WORDS.has(low)) {
       args.reroll = true;
       continue;
@@ -8976,8 +8977,21 @@ async function handlePluginCommand(message, command, raw, template, context) {
 ${help}` : ""}`);
   }
 }
+function normalizeCommandHead(text) {
+  const value = text.trim();
+  const boundary = value.search(/\s/);
+  const head = boundary < 0 ? value : value.slice(0, boundary);
+  if (!/^[/.]/.test(head)) {
+    return text;
+  }
+  const simplified = toSimplified(head);
+  if (simplified === head) {
+    return text;
+  }
+  return boundary < 0 ? simplified : simplified + value.slice(boundary);
+}
 async function handleCommandMessage(message, context) {
-  let text = (message.text || message.caption || "").trim();
+  let text = normalizeCommandHead((message.text || message.caption || "").trim());
   context.commandReplyIds =  new Set();
   const parsed = parseCommand(text);
   if (parsed?.suffix) {
