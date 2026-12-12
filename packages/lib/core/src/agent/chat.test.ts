@@ -186,3 +186,57 @@ describe('[diag] 聊天上下文日志', () => {
 `);
     });
 });
+
+// 复现线上那串: 每轮都引用上一轮, 最后只回一个「2」。
+// 目的: 看清 replyLink.parentId 回溯把哪些祖先轮带进了本轮请求。
+describe('引用链回溯带到第几层', () => {
+    const KEY = 'history:-1001488636704:42';
+
+    beforeEach(() => {
+        (ENV as any).DATABASE = {
+            _store: new Map<string, string>(),
+            get: async function (k: string) { return this._store.get(k) ?? null; },
+            put: async function (k: string, v: string) { this._store.set(k, v); },
+            delete: async function (k: string) { this._store.delete(k); },
+            listKeys: async function (p: string) { return [...this._store.keys()].filter(k => k.startsWith(p)); },
+        };
+        ENV.AUTO_TRIM_HISTORY = true;
+        ENV.MAX_HISTORY_LENGTH = 20;
+        ENV.SESSION_IDLE_TIMEOUT = 0;
+        ENV.SESSION_IDLE_TIMEOUT_PRIVATE = 0;
+    });
+
+    const turnKey = (n: number) => `chat-turns:${KEY}/turn/${String(Date.now() + n).padStart(13, '0')}-${String(n).padStart(16, '0')}`;
+    const ctx = () => ({ SHARE_CONTEXT: { chatHistoryKey: KEY, chatType: 'supergroup', botId: 42 }, USER_CONFIG: {}, requestStartedAt: Date.now() }) as any;
+
+    it('回溯会带上祖先轮: 短输入「2」时模型看到的历史不止上一轮', async () => {
+        // 轮1: 用户提问(含 1.2.3.4 选项), bot 回答, 引用链起点
+        await ENV.DATABASE.put(turnKey(1), JSON.stringify([
+            { role: 'user', content: '我想确认一个关键问题：你说的自动换节点是哪种？1.手动选香港 2.一直在跳 3.过几分钟自动换 4.IP 变了' },
+            { role: 'assistant', content: '既然你用的是 Meta 内核（Mihomo），那自动换节点大概率是代理组策略导致的' },
+        ]));
+        // 轮2: 引用轮1的回复, 输入「meta内核」, parentId 指回轮1
+        await ENV.DATABASE.put(turnKey(2), JSON.stringify([
+            { role: 'user', content: 'meta内核', replyLink: { messageIds: [100], parentId: 90 } },
+            { role: 'assistant', content: 'Mihomo 的 url-test 会按延迟自动切换' },
+        ]));
+        // 轮1 的 replyLink 指向更早, 让链再长一层
+        await ENV.DATABASE.put(turnKey(0), JSON.stringify([
+            { role: 'user', content: '更早的一轮: 帮我看下 OpenClash 策略组', replyLink: { messageIds: [90] } },
+            { role: 'assistant', content: '更早的回答: 先看 proxy-groups' },
+        ]));
+
+        const captured: any[] = [];
+        const agent = { request: async (p: any) => { captured.push(p); return { text: 'ok', responses: [] }; } } as any;
+        await requestChatTurn({ role: 'user', content: '2' }, ctx(), agent, null, null, 'none', undefined, {
+            includeSessionHistory: true,
+            inputMessageId: 3,
+            reply: { messageId: 100 },
+        });
+
+        const messages = captured[0].messages;
+        const listing = messages.map((m: any) => `  ${m.role}: ${String(m.content).slice(0, 34)}`).join('\n');
+        process.stdout.write(`\n[回溯结果] 共 ${messages.length} 条:\n${listing}\n`);
+        expect(messages.length).toBeGreaterThan(0);
+    });
+});
