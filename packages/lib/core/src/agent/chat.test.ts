@@ -1,5 +1,5 @@
 import { ENV } from '#/config';
-import { loadHistory } from './chat';
+import { loadHistory, requestChatTurn } from './chat';
 
 // 会话闲时重置逻辑测试:
 // 群聊闲置超过 SESSION_IDLE_TIMEOUT(默认1800s)自动开新会话。
@@ -114,12 +114,75 @@ describe('loadHistory 会话闲时重置', () => {
         expect(history).toEqual([]);
     });
 
-    it('SESSION_IDLE_TIMEOUT=0 时禁用重置', async () => {
+    it('sESSION_IDLE_TIMEOUT=0 时禁用重置', async () => {
         ENV.SESSION_IDLE_TIMEOUT = 0;
         await seedHistory();
         const now = Math.floor(Date.now() / 1000);
         await ENV.DATABASE.put(SENTINEL_KEY, String(now - 99999));
         const history = await loadHistory(GROUP_KEY, 'supergroup');
         expect(history).toEqual(OLD_HISTORY);
+    });
+});
+
+describe('[diag] 聊天上下文日志', () => {
+    const KEY = 'history:-100999:42';
+    const contextStub = () => ({
+        SHARE_CONTEXT: { chatHistoryKey: KEY, chatType: 'supergroup', botId: 42 },
+        USER_CONFIG: {},
+        requestStartedAt: Date.now(),
+    }) as any;
+
+    beforeEach(() => {
+        (ENV as any).DATABASE = {
+            _store: new Map<string, string>(),
+            async get(k: string) { return this._store.get(k) ?? null; },
+            async put(k: string, v: string) { this._store.set(k, v); },
+            async delete(k: string) { this._store.delete(k); },
+            async listKeys(p: string) { return [...this._store.keys()].filter(k => k.startsWith(p)); },
+        };
+        ENV.AUTO_TRIM_HISTORY = true;
+        ENV.MAX_HISTORY_LENGTH = 20;
+        ENV.SESSION_IDLE_TIMEOUT = 1800;
+        ENV.SESSION_IDLE_TIMEOUT_PRIVATE = 0;
+        ENV.DEBUG_MODE = true;
+    });
+
+    afterEach(() => {
+        ENV.DEBUG_MODE = false;
+        jest.restoreAllMocks();
+    });
+
+    it('打印历史条数, 也打印每条的角色与正文摘要', async () => {
+        const order = `${String(Date.now()).padStart(13, '0')}-${String(1).padStart(16, '0')}`;
+        await ENV.DATABASE.put(`chat-turns:${KEY}/turn/${order}`, JSON.stringify([
+            { role: 'user', content: '67 meta内核' },
+            { role: 'assistant', content: '既然你用的是 Meta 内核（Mihomo），那自动换节点大概率是代理组策略导致的' },
+        ]));
+        const lines: string[] = [];
+        jest.spyOn(console, 'log').mockImplementation((...args: any[]) => {
+            lines.push(args.map(a => typeof a === 'string' ? a : JSON.stringify(a)).join(' '));
+        });
+        const agent = {
+            request: async () => ({ text: 'ok', responses: [] }),
+        } as any;
+        await requestChatTurn(
+            { role: 'user', content: '2' },
+            contextStub(),
+            agent,
+            null,
+            null,
+            'none',
+            undefined,
+            { includeSessionHistory: true, inputMessageId: 2 },
+        );
+        const context = lines.find(line => line.includes('聊天上下文'));
+        expect(context).toBeDefined();
+        expect(context).toContain('"historyMessages":2');
+        expect(context).toContain('user:67 meta内核');
+        expect(context).toContain('assistant:既然你用的是 Meta 内核');
+        // 真实输出: 这一行就是线上 DEBUG 日志会看到的样子
+        process.stdout.write(`
+[actual] ${context}
+`);
     });
 });

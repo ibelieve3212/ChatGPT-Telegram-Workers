@@ -47,6 +47,18 @@ function selectReplyHistory(history: StoredHistoryItem[], messageId: number): St
     return turns.reverse().flat();
 }
 
+/** 历史条目压成一行摘要: 只留 role 和前 40 个字符, 用来核对模型到底拿到了什么。 */
+function summarizeHistoryItem(item: StoredHistoryItem): string {
+    const { content } = item;
+    let text = '';
+    if (typeof content === 'string') {
+        text = content;
+    } else if (Array.isArray(content)) {
+        text = content.map((part: any) => (part?.type === 'text' ? part.text : `[${part?.type}]`)).join('');
+    }
+    return `${item.role}:${text.slice(0, 40)}`;
+}
+
 function appendContext(message: UserMessageItem, text: string): UserMessageItem {
     if (typeof message.content === 'string') {
         return { ...message, content: message.content ? `${message.content}\n\n${text}` : text };
@@ -111,6 +123,8 @@ export async function requestChatTurn(
         scope: reply ? 'bot_reply' : (includeSessionHistory ? 'session' : 'reference'),
         replyMessageId: reply?.messageId,
         historyMessages: requestHistory.length,
+        // 只有条数看不出模型到底收到了什么; 这里带上每条的首 40 字。
+        history: requestHistory.map(summarizeHistoryItem),
     });
     // 图片加载统计: 图片取图/下载失败时以前是静默丢弃, 这里显式统计,
     // 用于给用户明确提示(否则只能靠"模型好像不记得图"去猜)以及 DEBUG 排查。
