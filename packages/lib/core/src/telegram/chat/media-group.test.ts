@@ -452,6 +452,19 @@ describe('群聊引用与机器人会话历史分离', () => {
         });
     });
 
+    it('引用上一条回复追问，能接上那一轮而不是只剩被引用的那段文字', async () => {
+        mockAnswers.push('既然你用的是 Meta 内核（Mihomo），那自动换节点大概率是代理组策略导致的。', 'url-test 策略导致节点跳动。');
+        const first = await ask(groupMessage(10, { text: '.小助手 67 meta内核' }));
+        // 真实操作: 引用 bot 的上一条回复, 只回一个「2」(选择题的选项)
+        await ask(groupMessage(11, { text: '2', reply_to_message: first }));
+
+        const messages = llmBodies[1].messages as any[];
+        const allText: string = messages.map((m: any) => typeof m.content === 'string' ? m.content : JSON.stringify(m.content)).join('\n');
+        expect(allText).toContain('Meta 内核');
+        expect(messages.some((m: any) => m.role === 'assistant')).toBe(true);
+        expect(messages.at(-1)).toMatchObject({ role: 'user' });
+    });
+
     it('找不到旧版回复对应的历史时，只用 Telegram 的原文', async () => {
         const oldReply = groupMessage(20, { from: bot, text: '这里是 Telegram 还看得到的旧回复' });
         await ask(groupMessage(21, { text: '这句是什么意思？', reply_to_message: oldReply }));
