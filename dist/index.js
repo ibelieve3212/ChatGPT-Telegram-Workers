@@ -178,8 +178,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1796355924;
-const BUILD_VERSION = "57364be";
+const BUILD_TIMESTAMP = 1797064339;
+const BUILD_VERSION = "c8dc047";
 function createAgentUserConfig() {
   return Object.assign(
     {},
@@ -1766,11 +1766,12 @@ async function openHistorySession(key, chatType, startedAt = Date.now(), message
     return emptySession();
   }
 }
-function selectReplyHistory(history, messageId) {
+function selectReplyHistory(history, messageId, maxDepth = Number.POSITIVE_INFINITY) {
   const turns = [];
   let targetId = messageId;
   let limit = history.length;
-  while (targetId !== void 0) {
+  let depth = 0;
+  while (targetId !== void 0 && depth < maxDepth) {
     let start = limit - 1;
     for (; start >= 0; start--) {
       const item = history[start];
@@ -1789,10 +1790,21 @@ function selectReplyHistory(history, messageId) {
       break;
     }
     turns.push(history.slice(start, end));
+    depth += 1;
     targetId = history[start].replyLink?.parentId;
     limit = start;
   }
   return turns.reverse().flat();
+}
+function summarizeHistoryItem(item) {
+  const { content } = item;
+  let text = "";
+  if (typeof content === "string") {
+    text = content;
+  } else if (Array.isArray(content)) {
+    text = content.map((part) => part?.type === "text" ? part.text : `[${part?.type}]`).join("");
+  }
+  return `${item.role}:${text.slice(0, 40)}`;
 }
 function appendContext(message, text) {
   if (typeof message.content === "string") {
@@ -1830,14 +1842,17 @@ async function requestChatTurn(params, context, agent, modifier, onStream, image
   if (!params) {
     throw new Error("Message is empty");
   }
-  const replyHistory = reply && !historyDisable ? selectReplyHistory(history, reply.messageId) : [];
+  const currentText = typeof params?.content === "string" ? params.content : "";
+  const shallow = currentText.trim().length <= 2;
+  const replyHistory = reply && !historyDisable ? selectReplyHistory(history, reply.messageId, shallow ? 1 : Number.POSITIVE_INFINITY) : [];
   const requestHistory = reply ? replyHistory : includeSessionHistory ? history : [];
   const fallback = replyHistory.length === 0 ? reply?.fallback : void 0;
   const userMessage = fallback ? appendContext(params, fallback) : params;
   debugLog("[diag] 聊天上下文:", {
     scope: reply ? "bot_reply" : includeSessionHistory ? "session" : "reference",
     replyMessageId: reply?.messageId,
-    historyMessages: requestHistory.length
+    historyMessages: requestHistory.length,
+    history: requestHistory.map(summarizeHistoryItem)
   });
   const diag = imageDiag ?? createImageDiagCounter();
   const llmParams = {
