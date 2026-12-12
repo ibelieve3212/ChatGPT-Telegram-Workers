@@ -133,13 +133,7 @@ describe('[diag] 聊天上下文日志', () => {
     }) as any;
 
     beforeEach(() => {
-        (ENV as any).DATABASE = {
-            _store: new Map<string, string>(),
-            async get(k: string) { return this._store.get(k) ?? null; },
-            async put(k: string, v: string) { this._store.set(k, v); },
-            async delete(k: string) { this._store.delete(k); },
-            async listKeys(p: string) { return [...this._store.keys()].filter(k => k.startsWith(p)); },
-        };
+        (ENV as any).DATABASE = createMockDatabase();
         ENV.AUTO_TRIM_HISTORY = true;
         ENV.MAX_HISTORY_LENGTH = 20;
         ENV.SESSION_IDLE_TIMEOUT = 1800;
@@ -180,70 +174,6 @@ describe('[diag] 聊天上下文日志', () => {
         expect(context).toContain('"historyMessages":2');
         expect(context).toContain('user:67 meta内核');
         expect(context).toContain('assistant:既然你用的是 Meta 内核');
-        // 真实输出: 这一行就是线上 DEBUG 日志会看到的样子
-        process.stdout.write(`
-[actual] ${context}
-`);
-    });
-});
-
-// 复现线上那串: 每轮都引用上一轮, 最后只回一个「2」。
-// 目的: 看清 replyLink.parentId 回溯把哪些祖先轮带进了本轮请求。
-describe('引用链回溯带到第几层', () => {
-    const KEY = 'history:-1001488636704:42';
-
-    beforeEach(() => {
-        (ENV as any).DATABASE = {
-            _store: new Map<string, string>(),
-            async get(k: string) { return this._store.get(k) ?? null; },
-            async put(k: string, v: string) { this._store.set(k, v); },
-            async delete(k: string) { this._store.delete(k); },
-            async listKeys(p: string) { return [...this._store.keys()].filter(k => k.startsWith(p)); },
-        };
-        ENV.AUTO_TRIM_HISTORY = true;
-        ENV.MAX_HISTORY_LENGTH = 20;
-        ENV.SESSION_IDLE_TIMEOUT = 0;
-        ENV.SESSION_IDLE_TIMEOUT_PRIVATE = 0;
-    });
-
-    const turnKey = (n: number) => `chat-turns:${KEY}/turn/${String(Date.now() + n).padStart(13, '0')}-${String(n).padStart(16, '0')}`;
-    const ctx = () => ({ SHARE_CONTEXT: { chatHistoryKey: KEY, chatType: 'supergroup', botId: 42 }, USER_CONFIG: {}, requestStartedAt: Date.now() }) as any;
-
-    it('引用链多层回溯: 长输入会带上祖先轮', async () => {
-        // 轮1: 用户提问(含 1.2.3.4 选项), bot 回答, 引用链起点
-        await ENV.DATABASE.put(turnKey(1), JSON.stringify([
-            { role: 'user', content: '我想确认一个关键问题：你说的自动换节点是哪种？1.手动选香港 2.一直在跳 3.过几分钟自动换 4.IP 变了' },
-            { role: 'assistant', content: '既然你用的是 Meta 内核（Mihomo），那自动换节点大概率是代理组策略导致的' },
-        ]));
-        // 轮2: 引用轮1的回复, 输入「meta内核」, parentId 指回轮1
-        await ENV.DATABASE.put(turnKey(2), JSON.stringify([
-            { role: 'user', content: 'meta内核', replyLink: { messageIds: [100], parentId: 90 } },
-            { role: 'assistant', content: 'Mihomo 的 url-test 会按延迟自动切换' },
-        ]));
-        // 轮1 的 replyLink 指向更早, 让链再长一层
-        await ENV.DATABASE.put(turnKey(0), JSON.stringify([
-            { role: 'user', content: '更早的一轮: 帮我看下 OpenClash 策略组', replyLink: { messageIds: [90] } },
-            { role: 'assistant', content: '更早的回答: 先看 proxy-groups' },
-        ]));
-
-        const captured: any[] = [];
-        const agent = {
-            request: async (p: any) => {
-                captured.push(p);
-                return { text: 'ok', responses: [] };
-            },
-        } as any;
-        // 长输入仍按引用链多层续聊
-        await requestChatTurn({ role: 'user', content: '再详细说说这个策略组' }, ctx(), agent, null, null, 'none', undefined, {
-            includeSessionHistory: true,
-            inputMessageId: 3,
-            reply: { messageId: 100 },
-        });
-
-        const messages = captured[0].messages;
-        const listing = messages.map((m: any) => `  ${m.role}: ${String(m.content).slice(0, 34)}`).join('\n');
-        process.stdout.write(`\n[回溯结果] 共 ${messages.length} 条:\n${listing}\n`);
-        expect(messages.length).toBeGreaterThan(0);
     });
 });
 
@@ -255,13 +185,7 @@ describe('短输入不回溯祖先轮', () => {
     const ctx = () => ({ SHARE_CONTEXT: { chatHistoryKey: KEY, chatType: 'supergroup', botId: 42 }, USER_CONFIG: {}, requestStartedAt: Date.now() }) as any;
 
     beforeEach(() => {
-        (ENV as any).DATABASE = {
-            _store: new Map<string, string>(),
-            async get(k: string) { return this._store.get(k) ?? null; },
-            async put(k: string, v: string) { this._store.set(k, v); },
-            async delete(k: string) { this._store.delete(k); },
-            async listKeys(p: string) { return [...this._store.keys()].filter(k => k.startsWith(p)); },
-        };
+        (ENV as any).DATABASE = createMockDatabase();
         ENV.AUTO_TRIM_HISTORY = true;
         ENV.MAX_HISTORY_LENGTH = 20;
         ENV.SESSION_IDLE_TIMEOUT = 0;
@@ -291,8 +215,6 @@ describe('短输入不回溯祖先轮', () => {
             reply: { messageId: 100 },
         });
         const messages = captured[0].messages;
-        const listing = messages.map((m: any) => `  ${m.role}: ${String(m.content).slice(0, 30)}`).join('\n');
-        process.stdout.write(`\n[短输入结果] 共 ${messages.length} 条:\n${listing}\n`);
         expect(messages.map((m: any) => m.role)).toEqual(['user', 'assistant', 'user']);
         expect(String(messages[0].content)).toContain('meta内核');
     });
