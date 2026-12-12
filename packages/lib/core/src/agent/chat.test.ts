@@ -195,10 +195,10 @@ describe('引用链回溯带到第几层', () => {
     beforeEach(() => {
         (ENV as any).DATABASE = {
             _store: new Map<string, string>(),
-            get: async function (k: string) { return this._store.get(k) ?? null; },
-            put: async function (k: string, v: string) { this._store.set(k, v); },
-            delete: async function (k: string) { this._store.delete(k); },
-            listKeys: async function (p: string) { return [...this._store.keys()].filter(k => k.startsWith(p)); },
+            async get(k: string) { return this._store.get(k) ?? null; },
+            async put(k: string, v: string) { this._store.set(k, v); },
+            async delete(k: string) { this._store.delete(k); },
+            async listKeys(p: string) { return [...this._store.keys()].filter(k => k.startsWith(p)); },
         };
         ENV.AUTO_TRIM_HISTORY = true;
         ENV.MAX_HISTORY_LENGTH = 20;
@@ -227,7 +227,12 @@ describe('引用链回溯带到第几层', () => {
         ]));
 
         const captured: any[] = [];
-        const agent = { request: async (p: any) => { captured.push(p); return { text: 'ok', responses: [] }; } } as any;
+        const agent = {
+            request: async (p: any) => {
+                captured.push(p);
+                return { text: 'ok', responses: [] };
+            },
+        } as any;
         await requestChatTurn({ role: 'user', content: '2' }, ctx(), agent, null, null, 'none', undefined, {
             includeSessionHistory: true,
             inputMessageId: 3,
