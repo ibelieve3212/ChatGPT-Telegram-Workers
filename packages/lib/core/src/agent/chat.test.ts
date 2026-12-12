@@ -209,7 +209,7 @@ describe('引用链回溯带到第几层', () => {
     const turnKey = (n: number) => `chat-turns:${KEY}/turn/${String(Date.now() + n).padStart(13, '0')}-${String(n).padStart(16, '0')}`;
     const ctx = () => ({ SHARE_CONTEXT: { chatHistoryKey: KEY, chatType: 'supergroup', botId: 42 }, USER_CONFIG: {}, requestStartedAt: Date.now() }) as any;
 
-    it('回溯会带上祖先轮: 短输入「2」时模型看到的历史不止上一轮', async () => {
+    it('引用链多层回溯: 长输入会带上祖先轮', async () => {
         // 轮1: 用户提问(含 1.2.3.4 选项), bot 回答, 引用链起点
         await ENV.DATABASE.put(turnKey(1), JSON.stringify([
             { role: 'user', content: '我想确认一个关键问题：你说的自动换节点是哪种？1.手动选香港 2.一直在跳 3.过几分钟自动换 4.IP 变了' },
@@ -233,7 +233,8 @@ describe('引用链回溯带到第几层', () => {
                 return { text: 'ok', responses: [] };
             },
         } as any;
-        await requestChatTurn({ role: 'user', content: '2' }, ctx(), agent, null, null, 'none', undefined, {
+        // 长输入仍按引用链多层续聊
+        await requestChatTurn({ role: 'user', content: '再详细说说这个策略组' }, ctx(), agent, null, null, 'none', undefined, {
             includeSessionHistory: true,
             inputMessageId: 3,
             reply: { messageId: 100 },
@@ -243,5 +244,56 @@ describe('引用链回溯带到第几层', () => {
         const listing = messages.map((m: any) => `  ${m.role}: ${String(m.content).slice(0, 34)}`).join('\n');
         process.stdout.write(`\n[回溯结果] 共 ${messages.length} 条:\n${listing}\n`);
         expect(messages.length).toBeGreaterThan(0);
+    });
+});
+
+// 截图里的问题: 引用上一条回复只回「2」, 模型把祖先轮当成格式要求。
+// 期望: 短输入只带被引用的那一轮(3 条), 祖先轮不该进来。
+describe('短输入不回溯祖先轮', () => {
+    const KEY = 'history:-1001488636704:42';
+    const turnKey = (n: number) => `chat-turns:${KEY}/turn/${String(Date.now() + n).padStart(13, '0')}-${String(n).padStart(16, '0')}`;
+    const ctx = () => ({ SHARE_CONTEXT: { chatHistoryKey: KEY, chatType: 'supergroup', botId: 42 }, USER_CONFIG: {}, requestStartedAt: Date.now() }) as any;
+
+    beforeEach(() => {
+        (ENV as any).DATABASE = {
+            _store: new Map<string, string>(),
+            async get(k: string) { return this._store.get(k) ?? null; },
+            async put(k: string, v: string) { this._store.set(k, v); },
+            async delete(k: string) { this._store.delete(k); },
+            async listKeys(p: string) { return [...this._store.keys()].filter(k => k.startsWith(p)); },
+        };
+        ENV.AUTO_TRIM_HISTORY = true;
+        ENV.MAX_HISTORY_LENGTH = 20;
+        ENV.SESSION_IDLE_TIMEOUT = 0;
+        ENV.SESSION_IDLE_TIMEOUT_PRIVATE = 0;
+    });
+
+    it('「2」只带 meta内核 那一轮, 祖先那轮(含 1.2.3.4)不进来', async () => {
+        await ENV.DATABASE.put(turnKey(0), JSON.stringify([
+            { role: 'user', content: '更早的一轮: 我想确认一个关键问题 1.手动 2.一直在跳 3.过几分钟 4.IP 变了', replyLink: { messageIds: [90] } },
+            { role: 'assistant', content: '更早的回答: 先看 proxy-groups' },
+        ]));
+        await ENV.DATABASE.put(turnKey(1), JSON.stringify([
+            { role: 'user', content: 'meta内核', replyLink: { messageIds: [100], parentId: 90 } },
+            { role: 'assistant', content: '既然你用的是 Meta 内核（Mihomo）' },
+        ]));
+        const captured: any[] = [];
+        const agent = {
+            request: async (p: any) => {
+                captured.push(p);
+                return { text: 'ok', responses: [] };
+            },
+        } as any;
+        // 长输入仍按引用链多层续聊
+        await requestChatTurn({ role: 'user', content: '2' }, ctx(), agent, null, null, 'none', undefined, {
+            includeSessionHistory: true,
+            inputMessageId: 3,
+            reply: { messageId: 100 },
+        });
+        const messages = captured[0].messages;
+        const listing = messages.map((m: any) => `  ${m.role}: ${String(m.content).slice(0, 30)}`).join('\n');
+        process.stdout.write(`\n[短输入结果] 共 ${messages.length} 条:\n${listing}\n`);
+        expect(messages.map((m: any) => m.role)).toEqual(['user', 'assistant', 'user']);
+        expect(String(messages[0].content)).toContain('meta内核');
     });
 });

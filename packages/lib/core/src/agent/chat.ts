@@ -18,11 +18,14 @@ interface ChatTurnOptions {
 }
 
 // 只沿明确的回复关系回溯。旧版历史没有链接、或父轮已被裁剪时就停止，不用相邻轮次凑上下文。
-function selectReplyHistory(history: StoredHistoryItem[], messageId: number): StoredHistoryItem[] {
+// maxDepth 限制向上追溯的轮数: 短输入(「2」「嗯」)只带被引用的那一轮,
+// 否则祖先轮会把别的话题甚至旧的选项列表一起塞进来, 模型容易读成对它的格式要求。
+function selectReplyHistory(history: StoredHistoryItem[], messageId: number, maxDepth = Number.POSITIVE_INFINITY): StoredHistoryItem[] {
     const turns: StoredHistoryItem[][] = [];
     let targetId: number | undefined = messageId;
     let limit = history.length;
-    while (targetId !== undefined) {
+    let depth = 0;
+    while (targetId !== undefined && depth < maxDepth) {
         let start = limit - 1;
         for (; start >= 0; start--) {
             const item = history[start];
@@ -41,6 +44,7 @@ function selectReplyHistory(history: StoredHistoryItem[], messageId: number): St
             break;
         }
         turns.push(history.slice(start, end));
+        depth += 1;
         targetId = history[start].replyLink?.parentId;
         limit = start;
     }
@@ -115,7 +119,10 @@ export async function requestChatTurn(
     if (!params) {
         throw new Error('Message is empty');
     }
-    const replyHistory = reply && !historyDisable ? selectReplyHistory(history, reply.messageId) : [];
+    // 本轮输入本身说明不了在问什么(单字/纯数字)时, 只带被引用的那一轮。
+    const currentText = typeof params?.content === 'string' ? params.content : '';
+    const shallow = currentText.trim().length <= 2;
+    const replyHistory = reply && !historyDisable ? selectReplyHistory(history, reply.messageId, shallow ? 1 : Number.POSITIVE_INFINITY) : [];
     const requestHistory = reply ? replyHistory : (includeSessionHistory ? history : []);
     const fallback = replyHistory.length === 0 ? reply?.fallback : undefined;
     const userMessage = fallback ? appendContext(params, fallback) : params;
