@@ -178,8 +178,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1797277184;
-const BUILD_VERSION = "4145e0f";
+const BUILD_TIMESTAMP = 1797277648;
+const BUILD_VERSION = "b6691cd";
 function createAgentUserConfig() {
   return Object.assign(
     {},
@@ -9097,6 +9097,10 @@ const SYSTEM_COMMANDS = [
   new HelpCommandHandler(),
   new ClearCommandHandler()
 ];
+function toTelegramCommandName(command) {
+  const name = command.replace(/^[/.]/, "");
+  return /^[a-z0-9_]{1,32}$/.test(name) ? name : null;
+}
 function knownCommands() {
   const set =  new Set();
   for (const cmd of SYSTEM_COMMANDS) {
@@ -9292,9 +9296,10 @@ function commandsBindScope() {
           scopeCommandMap[scope] = [];
         }
         const desc = ENV.I18N.command.help[cmd.command.substring(1)] || "";
-        if (desc) {
+        const name = toTelegramCommandName(cmd.command);
+        if (desc && name) {
           scopeCommandMap[scope].push({
-            command: cmd.command,
+            command: name,
             description: desc
           });
         }
@@ -9308,11 +9313,15 @@ function commandsBindScope() {
           if (scope !== "all_private_chats") {
             continue;
           }
+          const name = toTelegramCommandName(cmd);
+          if (!name) {
+            continue;
+          }
           if (!scopeCommandMap[scope]) {
             scopeCommandMap[scope] = [];
           }
           scopeCommandMap[scope].push({
-            command: cmd,
+            command: name,
             description: config.description || ""
           });
         }
@@ -9340,9 +9349,10 @@ function commandsForChatMember() {
       continue;
     }
     const desc = ENV.I18N.command.help[cmd.command.substring(1)] || "";
-    if (desc) {
+    const name = toTelegramCommandName(cmd.command);
+    if (desc && name) {
       list.push({
-        command: cmd.command,
+        command: name,
         description: desc
       });
     }
@@ -9352,9 +9362,10 @@ function commandsForChatMember() {
       const scope = config.scope || [];
       if (scope.includes("all_private_chats")) {
         const desc = config.description || "";
-        if (desc) {
+        const name = toTelegramCommandName(cmd);
+        if (desc && name) {
           list.push({
-            command: cmd,
+            command: name,
             description: desc
           });
         }
