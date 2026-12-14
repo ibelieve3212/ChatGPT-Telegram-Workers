@@ -178,8 +178,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1797280217;
-const BUILD_VERSION = "0319353";
+const BUILD_TIMESTAMP = 1797280524;
+const BUILD_VERSION = "48c7245";
 function createAgentUserConfig() {
   return Object.assign(
     {},
