@@ -98,10 +98,17 @@ function loadAgentContext<T = any>(
         throw new Error('no message');
     }
     const sender = MessageSender.fromCallbackQuery(context.SHARE_CONTEXT.botToken, query);
-    const params = JSON.parse(data.substring(prefix.length));
-    const agent = Array.isArray(params) ? params.at(0) : null;
+    // callback_data 用户可见可伪造: 格式非法时给可读错误,
+    // 不要抛 JSON.parse 原始的 "Unexpected token ..." 给用户看。
+    let params: T[];
+    try {
+        params = JSON.parse(data.substring(prefix.length)) as T[];
+    } catch {
+        throw new Error(`invalid callback data: ${data.slice(0, 64)}`);
+    }
+    const agent = Array.isArray(params) ? (params.at(0) as string | undefined) : undefined;
     if (!agent) {
-        throw new Error(`agent not found: ${agent}`);
+        throw new Error(`agent not found: ${String(agent)}`);
     }
     const conf: AgentUserConfig = changeAgentType(context.USER_CONFIG, agent);
     const theAgent = agentLoader(conf);
