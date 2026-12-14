@@ -74,7 +74,9 @@ export async function handleUpdate(token: string, update: Telegram.Update, reque
     // 先记录这条消息(含群里没 @bot 的消息、白名单外用户的消息),
     // 供讨论串(回复链)回溯拼出完整上下文。放在所有中间件之前,
     // 尽量记录一切能看到的消息。
-    const rawMessage = update.message ?? update.channel_post;
+    // UpdateContext 只识别 message / callback_query, channel_post 的 chatID 恒为 undefined
+    // 会在 WorkerContext.from 里被丢弃, 这里不需要再考虑它。
+    const rawMessage = update.message;
     if (rawMessage) {
         recordChatMessage(rawMessage);
         // 相册在 Bot API 里是 N 条独立 update: 入口先把每张图登记到相册缓存,

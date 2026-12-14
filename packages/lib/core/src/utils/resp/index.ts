@@ -61,12 +61,13 @@ export function makeResponse200(resp: Response | null): Response {
         return resp;
     } else {
     // 如果返回4xx，5xx，Telegram会重试这个消息，后续消息就不会到达，所有webhook的错误都返回200
+        // 注意: 不能用 ...resp.headers 展开 —— Headers 对象不可枚举,
+        // 展开得到空对象, 原有响应头会全部丢失(Retry-After / Content-Type 等)。
+        const headers = new Headers(resp.headers);
+        headers.set('Original-Status', `${resp.status}`);
         return new Response(resp.body, {
             status: 200,
-            headers: {
-                'Original-Status': `${resp.status}`,
-                ...resp.headers,
-            },
+            headers,
         });
     }
 }
