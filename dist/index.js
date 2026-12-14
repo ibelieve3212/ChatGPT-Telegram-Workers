@@ -178,8 +178,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1797274316;
-const BUILD_VERSION = "2c493e4";
+const BUILD_TIMESTAMP = 1797274677;
+const BUILD_VERSION = "03213eb";
 function createAgentUserConfig() {
   return Object.assign(
     {},
@@ -275,13 +275,14 @@ class Environment extends EnvironmentConfig {
       }
       this.TELEGRAM_AVAILABLE_TOKENS.push(source.TELEGRAM_TOKEN);
     }
-    if (source.OPENAI_API_DOMAIN && !this.USER_CONFIG.OPENAI_API_BASE) {
+    const hasNew = (key) => source[key] !== void 0 && source[key] !== null && source[key] !== "";
+    if (source.OPENAI_API_DOMAIN && !hasNew("OPENAI_API_BASE")) {
       this.USER_CONFIG.OPENAI_API_BASE = `${source.OPENAI_API_DOMAIN}/v1`;
     }
-    if (source.API_KEY && this.USER_CONFIG.OPENAI_API_KEY.length === 0) {
+    if (source.API_KEY && !hasNew("OPENAI_API_KEY") && this.USER_CONFIG.OPENAI_API_KEY.length === 0) {
       this.USER_CONFIG.OPENAI_API_KEY = source.API_KEY.split(",");
     }
-    if (source.CHAT_MODEL && !this.USER_CONFIG.OPENAI_CHAT_MODEL) {
+    if (source.CHAT_MODEL && !hasNew("OPENAI_CHAT_MODEL")) {
       this.USER_CONFIG.OPENAI_CHAT_MODEL = source.CHAT_MODEL;
     }
   }
