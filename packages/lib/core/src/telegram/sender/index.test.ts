@@ -212,7 +212,7 @@ describe('完整送达状态', () => {
 });
 
 describe('折叠包裹与拆分防护', () => {
-    it('HTML 400 时先去折叠包裹重试, 不直接退纯文本', async () => {
+    it('hTML 400 时先去折叠包裹重试, 不直接退纯文本', async () => {
         FEATURES.richMessageMode = false;
         FEATURES.expandableReply = true;
         const sender = makeSender();
@@ -287,6 +287,10 @@ describe('代码块单独成条 (SPLIT_CODE_BLOCK)', () => {
         expect(second).not.toContain('<blockquote expandable>');
         expect(sends[1].params.reply_parameters?.message_id).toBe(sends[0].params.message_id ?? sends[1].params.reply_parameters?.message_id);
         expect(sends[1].params.reply_parameters?.message_id).toBeGreaterThan(0);
+
+        // 两条都要登记 message_id: /clear 靠它删除, 引用代码块那条也要能定位回原问答
+        const ids = sender.getSentMessageIds();
+        expect(ids.length).toBe(2);
     });
 
     it('关掉开关(SHORT_CODE_BLOCK=false): 仍是一条, 含 pre 不折叠', async () => {
