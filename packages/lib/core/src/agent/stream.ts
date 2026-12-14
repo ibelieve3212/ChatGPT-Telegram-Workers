@@ -160,7 +160,8 @@ function defaultSSEJsonParser(sse: SSEMessage): SSEParserResult {
     return {};
 }
 
-class LineDecoder {
+// 导出供测试: SSE 分帧与 UTF-8 跨 chunk 切分是流式回复的关键路径
+export class LineDecoder {
     private buffer: any[];
     private trailingCR: boolean;
     private textDecoder: TextDecoder | null | undefined;
