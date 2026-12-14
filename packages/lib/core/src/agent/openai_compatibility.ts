@@ -9,7 +9,6 @@ import type {
     ChatStreamTextHandler,
     HistoryItem,
     ImageRenderReport,
-    ImageRequestMode,
     LLMChatParams,
 } from '#/agent/types';
 import type { AgentUserConfig, AgentUserConfigKey } from '#/config';
@@ -106,8 +105,13 @@ export async function renderOpenAIMessages(prompt: string | undefined, items: Hi
             // 只在请求时拼接, 不写入聊天历史。
             prependPromptToLastUserMessage(messages, prompt);
         } else {
-            if (messages.length > 0 && messages[0].role === 'system') {
-                messages.shift();
+            // 清掉历史里所有 system 消息再插本轮的: 只看 messages[0] 时,
+            // 历史中间夹带的 system 会留下, 变成两条 system 提示词。
+            // (正常流程历史只有 user/assistant, 但外部写入或旧数据可能带 system)
+            for (let i = messages.length - 1; i >= 0; i--) {
+                if (messages[i].role === 'system') {
+                    messages.splice(i, 1);
+                }
             }
             messages.unshift({ role: 'system', content: prompt });
         }
@@ -182,7 +186,6 @@ export function createOpenAIRequest(builder: OpenAIRequestBuilder, options?: Sse
             };
         }
         const hasImage = messagesHaveImage(body.messages || []);
-        const imageMode: ImageRequestMode = hasImage ? (params.imageMode || 'image') : 'none';
         // 激进版: 统一首字超时, 不再区分图片/文字
         const requestOptions = {
             deadlineMs: params.deadlineMs,
