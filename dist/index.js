@@ -178,8 +178,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1797275661;
-const BUILD_VERSION = "bf272f8";
+const BUILD_TIMESTAMP = 1797277184;
+const BUILD_VERSION = "4145e0f";
 function createAgentUserConfig() {
   return Object.assign(
     {},
@@ -1170,9 +1170,15 @@ function extractImageContent(imageData) {
   if (typeof imageData === "string") {
     if (imageData.startsWith("http")) {
       return { url: imageData };
-    } else {
-      return { base64: imageData };
     }
+    if (imageData.startsWith("data:")) {
+      const [meta, payload] = imageData.split(";base64,");
+      if (payload !== void 0) {
+        return { base64: payload, mimeType: meta.replace(/^data:/, "") };
+      }
+      return { url: imageData };
+    }
+    return { base64: imageData };
   }
   if (typeof Buffer !== "undefined") {
     if (imageData instanceof Uint8Array) {
