@@ -178,8 +178,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1797277648;
-const BUILD_VERSION = "b6691cd";
+const BUILD_TIMESTAMP = 1797279532;
+const BUILD_VERSION = "8d5c9b6";
 function createAgentUserConfig() {
   return Object.assign(
     {},
@@ -10205,7 +10205,7 @@ async function handleUpdate(token, update, requestStartedAt = Date.now()) {
   if (context === null) {
     return null;
   }
-  const rawMessage = update.message ?? update.channel_post;
+  const rawMessage = update.message;
   if (rawMessage) {
     recordChatMessage(rawMessage);
     if (rawMessage.media_group_id) {
@@ -10309,12 +10309,11 @@ function makeResponse200(resp) {
   if (resp.status === 200) {
     return resp;
   } else {
+    const headers = new Headers(resp.headers);
+    headers.set("Original-Status", `${resp.status}`);
     return new Response(resp.body, {
       status: 200,
-      headers: {
-        "Original-Status": `${resp.status}`,
-        ...resp.headers
-      }
+      headers
     });
   }
 }
