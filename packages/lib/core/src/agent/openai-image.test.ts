@@ -1,6 +1,6 @@
 import type { AgentUserConfig } from '#/config';
 import { Dalle } from './openai';
-import { getChatCompletionTimeoutBudgetMs } from './request';
+import { getImageGenerationTimeoutMs } from './request';
 
 // 由魔数生成的合法最小图片 base64 (首字符决定 MIME 探测结果)
 // JPEG: ff d8 ff e0 → base64 首字符 '/' → image/jpeg
@@ -171,7 +171,8 @@ describe('dalle image agent', () => {
             })));
             const request = dalle.request('等待', mockContext, editing ? new Blob(['图']) : undefined);
             const assertion = expect(request).rejects.toThrow('Image API request timeout');
-            await jest.advanceTimersByTimeAsync(getChatCompletionTimeoutBudgetMs());
+            // 生图有独立的超时预算(下限 180s), 不再是聊天预算
+            await jest.advanceTimersByTimeAsync(getImageGenerationTimeoutMs());
             await assertion;
         } finally { jest.useRealTimers(); }
     });

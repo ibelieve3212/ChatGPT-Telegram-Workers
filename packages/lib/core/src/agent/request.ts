@@ -83,6 +83,16 @@ export function getChatCompletionDeadlineMs(requestStartedAt = Date.now()): numb
     return requestStartedAt + getChatCompletionTimeoutBudgetMs();
 }
 
+// 生图的最小超时预算: gpt-image 系列实测要 60~120s,
+// 而聊天预算在 webhook 模式只有 40s(受 Telegram webhook 60s 红线钳制)。
+// 生图不走 webhook 的同步返回路径(先占位再编辑), 不受那条红线约束, 因此单独给下限。
+export const IMAGE_GEN_MIN_TIMEOUT_MS = 180_000;
+
+export function getImageGenerationTimeoutMs(): number {
+    // 取聊天预算与生图下限的较大者, 让用户在 CHAT_COMPLETE_API_TIMEOUT 里配更大值时仍生效
+    return Math.max(getChatCompletionTimeoutBudgetMs(), IMAGE_GEN_MIN_TIMEOUT_MS);
+}
+
 function remainingDeadlineMs(deadlineMs: number): number {
     return Math.max(0, deadlineMs - Date.now());
 }

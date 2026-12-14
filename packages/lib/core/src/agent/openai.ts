@@ -16,6 +16,7 @@ import { ImageSupportFormat, loadOpenAIModelList, renderOpenAIMessages } from '#
 import { debugLog } from '#/utils/debug';
 import {
     getChatCompletionDeadlineMs,
+    getImageGenerationTimeoutMs,
     getStreamIdleTimeoutMs,
     getTextFirstContentTimeoutMs,
     requestChatCompletions,
@@ -161,7 +162,9 @@ export class Dalle implements ImageAgent {
             });
         }
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), getChatCompletionDeadlineMs() - Date.now());
+        // 生图有独立预算(下限 180s): 沿用聊天预算时 webhook 模式只有 40s,
+        // gpt-image 系列几乎必然超时。同时钳到正数, 避免负数 setTimeout 立即 abort。
+        const timeout = setTimeout(() => controller.abort(), Math.max(1_000, getImageGenerationTimeoutMs()));
         let response: Response;
         let responseText: string;
         try {
