@@ -31,7 +31,8 @@ export const ENV_KEY_MAPPER: Record<string, AgentUserConfigKey> = {
     API_KEY: 'OPENAI_API_KEY',
 };
 
-class Environment extends EnvironmentConfig {
+// 导出供测试: merge() 是配置解析的唯一入口, 需要独立实例隔离验证
+export class Environment extends EnvironmentConfig {
     // -- 版本数据 --
     //
     // 当前版本
@@ -134,18 +135,22 @@ class Environment extends EnvironmentConfig {
             this.TELEGRAM_AVAILABLE_TOKENS.push(source.TELEGRAM_TOKEN);
         }
 
-        // 兼容旧版 OPENAI_API_DOMAIN
-        if (source.OPENAI_API_DOMAIN && !this.USER_CONFIG.OPENAI_API_BASE) {
+        // 兼容旧版 OPENAI_API_DOMAIN / CHAT_MODEL:
+        // 判定依据必须是"用户有没有显式配新的", 而不是"当前值是否为空"。
+        // OpenAIConfig 带默认值(api.openai.com/v1、gpt-4o-mini), 用后者判断
+        // 会永远为 false, 旧变量被静默忽略。
+        const hasNew = (key: string): boolean => source[key] !== undefined && source[key] !== null && source[key] !== '';
+        if (source.OPENAI_API_DOMAIN && !hasNew('OPENAI_API_BASE')) {
             this.USER_CONFIG.OPENAI_API_BASE = `${source.OPENAI_API_DOMAIN}/v1`;
         }
 
         // 兼容旧版API_KEY
-        if (source.API_KEY && this.USER_CONFIG.OPENAI_API_KEY.length === 0) {
+        if (source.API_KEY && !hasNew('OPENAI_API_KEY') && this.USER_CONFIG.OPENAI_API_KEY.length === 0) {
             this.USER_CONFIG.OPENAI_API_KEY = source.API_KEY.split(',');
         }
 
         // 兼容旧版CHAT_MODEL
-        if (source.CHAT_MODEL && !this.USER_CONFIG.OPENAI_CHAT_MODEL) {
+        if (source.CHAT_MODEL && !hasNew('OPENAI_CHAT_MODEL')) {
             this.USER_CONFIG.OPENAI_CHAT_MODEL = source.CHAT_MODEL;
         }
     }
