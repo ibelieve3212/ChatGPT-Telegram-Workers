@@ -178,8 +178,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1797279532;
-const BUILD_VERSION = "8d5c9b6";
+const BUILD_TIMESTAMP = 1797279895;
+const BUILD_VERSION = "23bb842";
 function createAgentUserConfig() {
   return Object.assign(
     {},
@@ -9617,10 +9617,15 @@ function loadAgentContext(query, data, context, prefix, agentLoader, changeAgent
     throw new Error("no message");
   }
   const sender = MessageSender.fromCallbackQuery(context.SHARE_CONTEXT.botToken, query);
-  const params = JSON.parse(data.substring(prefix.length));
-  const agent = Array.isArray(params) ? params.at(0) : null;
+  let params;
+  try {
+    params = JSON.parse(data.substring(prefix.length));
+  } catch {
+    throw new Error(`invalid callback data: ${data.slice(0, 64)}`);
+  }
+  const agent = Array.isArray(params) ? params.at(0) : void 0;
   if (!agent) {
-    throw new Error(`agent not found: ${agent}`);
+    throw new Error(`agent not found: ${String(agent)}`);
   }
   const conf = changeAgentType(context.USER_CONFIG, agent);
   const theAgent = agentLoader(conf);
