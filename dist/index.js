@@ -178,8 +178,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1797267251;
-const BUILD_VERSION = "f43a039";
+const BUILD_TIMESTAMP = 1797271287;
+const BUILD_VERSION = "e1d5526";
 function createAgentUserConfig() {
   return Object.assign(
     {},
@@ -3717,6 +3717,20 @@ function expandThreadWithAlbums(thread, botId) {
 }
 function appendReferencedImageFileIds(referencedMessage, imageFileIds, botId) {
   let fileIds = referencedMessage.media_group_id ? getMediaGroupImageFileIds(referencedMessage.media_group_id, referencedMessage.chat.id, botId) : null;
+  if (fileIds && fileIds.length > 0 && referencedMessage.media_group_id) {
+    const own =  new Set();
+    for (const sibling of getMediaGroupMessages(referencedMessage.media_group_id, referencedMessage.chat.id, botId)) {
+      if (`${sibling.from?.id}` === `${botId}`) {
+        const id = extractImageFileID(sibling);
+        if (id) {
+          own.add(id);
+        }
+      }
+    }
+    if (own.size > 0) {
+      fileIds = fileIds.filter((id) => !own.has(id));
+    }
+  }
   if (!fileIds || fileIds.length === 0) {
     const single = extractImageFileID(referencedMessage);
     fileIds = single ? [single] : [];
