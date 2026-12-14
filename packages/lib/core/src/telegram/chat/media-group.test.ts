@@ -569,6 +569,44 @@ describe('群聊引用与机器人会话历史分离', () => {
         expect(mockGetFile).not.toHaveBeenCalled();
     });
 
+    it('引用相册里的某一张提问时，讨论串按条展开、图片整组补上', async () => {
+        const a1 = groupMessage(10, { media_group_id: 'albumA', photo: photo('img1'), caption: '这是三张主板照片' });
+        const a2 = groupMessage(11, { media_group_id: 'albumA', photo: photo('img2') });
+        const a3 = groupMessage(12, { media_group_id: 'albumA', photo: photo('img3') });
+        // 走真实入口: 相册整组到达时, extractUserMessage 同时记下 file_id 和整条消息
+        await extractUserMessage(a1, context, [a1, a2, a3]);
+        for (const item of [a1, a2, a3]) {
+            recordChatMessage(item);
+        }
+        const followUp = groupMessage(13, { text: '这板子怎么修', reply_to_message: a3 });
+        recordChatMessage(followUp);
+
+        await ask(groupMessage(14, { text: '.小助手 看图给点建议', reply_to_message: followUp }));
+
+        const prompt = llmBodies[0].messages.at(-1);
+        const parts: any[] = Array.isArray(prompt.content) ? prompt.content : [{ type: 'text', text: prompt.content }];
+        const text = parts.filter(part => part.type === 'text').map(part => part.text).join('');
+        const images = parts.filter(part => part.type === 'image_url').map(part => part.image_url.url);
+
+        // 缺口①: 相册各条互不回复, 但同属一个 media_group, 应整组进讨论串。
+        // 缺口②: 每行带上图片编号, 与 image_url 的顺序对得上。
+        expect(text).toContain('这是三张主板照片');
+        expect(text).toContain('[图片1]');
+        expect(text).toContain('[图片2]');
+        expect(text).toContain('[图片3]');
+        // 图片按「被直接引用的那张优先」排序, 编号就是这个顺序, 与文本里的 [图片N] 对应
+        expect(images.map(url => url.split('/').at(-1))).toEqual(['img3.jpg', 'img1.jpg', 'img2.jpg']);
+        // 逐行核对: 每行的编号必须指向它自己那张图
+        expect(text).toBe([
+            '看图给点建议',
+            '[引用讨论串, 按时间从早到晚]',
+            '用户: 这是三张主板照片 [图片2]',
+            '用户: [图片3]',
+            '用户: [图片1]',
+            '用户: 这板子怎么修',
+        ].join('\n'));
+    });
+
     it('引用群友讨论中选中的一段，保留上游发言但不替换成整条原文', async () => {
         const root = groupMessage(10, { text: '电脑开不了机' });
         const quote = '电源指示灯不亮';

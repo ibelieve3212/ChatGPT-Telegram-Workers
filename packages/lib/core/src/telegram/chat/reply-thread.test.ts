@@ -151,7 +151,8 @@ describe('extractUserMessage 讨论串拼入提问', () => {
 
         const textPart = textOf(params);
         expect(textPart).toContain('[引用讨论串, 按时间从早到晚]');
-        expect(textPart).toContain('张三: [图片]');
+        // 图片带编号, 与 image_url 的顺序对应
+        expect(textPart).toContain('张三: [图片1]');
         expect(textPart).toContain('李四: 这图里的屏幕坏点很明显');
         expect(textPart).toContain('王五: 我觉得是排线问题');
         // 链上图片也带上了
@@ -227,6 +228,7 @@ describe('extractUserMessage 讨论串拼入提问', () => {
 
         const images = (params.content as any[]).filter(item => item.type === 'image');
         expect(images.length).toBe(4);
+        // 超出上限的两张没有编号, 退回 [图片]
         expect(textOf(params)).toContain('[图片]');
     });
 });

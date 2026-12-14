@@ -8,7 +8,7 @@ import { debugLog } from '#/utils/debug';
 import { createTelegramBotAPI } from '../api';
 import { PENDING_TEXT } from '../pending';
 import { MessageSender } from '../sender';
-import { getMediaGroupImageFileIds, recordMediaGroupImages } from './media-group';
+import { getMediaGroupImageFileIds, getMediaGroupMessages, recordMediaGroupImages, recordMediaGroupMessage } from './media-group';
 import { collectReplyThread, threadDisplayName } from './reply-thread';
 import { saveBotReplyGroup } from './replyGroup';
 
@@ -225,6 +225,33 @@ export interface ExtractedUserMessage {
     albumIncomplete: boolean;
 }
 
+// 讨论串里的图片占位符: 有编号显示 [图片N], 超出发送上限(无编号)退回 [图片]。
+function imagePlaceholder(index: number): string {
+    return index >= 0 ? `[图片${index + 1}]` : '[图片]';
+}
+
+// 把讨论串里属于同一相册的其它条目补进来。
+// 相册由 Telegram 拆成 N 条独立消息送达, 彼此之间没有 reply_to 关系,
+// 只沿回复指针回溯会漏掉同组其它条(它们可能带着 caption)。
+function expandThreadWithAlbums(thread: Telegram.Message[], botId: number): Telegram.Message[] {
+    const merged = new Map<number, Telegram.Message>();
+    for (const item of thread) {
+        merged.set(item.message_id, item);
+    }
+    for (const item of [...thread]) {
+        if (!item.media_group_id) {
+            continue;
+        }
+        for (const sibling of getMediaGroupMessages(item.media_group_id, item.chat.id, botId)) {
+            // 不覆盖链上已有的原文; 排除 bot 自己发的
+            if (!merged.has(sibling.message_id) && `${sibling.from?.id}` !== `${botId}`) {
+                merged.set(sibling.message_id, sibling);
+            }
+        }
+    }
+    return [...merged.values()].sort((a, b) => a.message_id - b.message_id);
+}
+
 // 引用的消息属于相册时, 把整组图片都带上。
 // 客户端引用相册只能选中其中一张, Bot API 又无法按 media_group_id 反查同组其它图片,
 // 只能依靠收到相册时记录的缓存补齐; 缓存未命中(如 bot 重启后引用旧相册)退化为只带选中的那张。
@@ -291,10 +318,15 @@ export async function extractUserMessage(message: Telegram.Message, context: Wor
         // 记入相册缓存, 供之后“引用其中一张图”时把整组补给模型
         if (message.media_group_id) {
             recordMediaGroupImages(message.media_group_id, groupFileIds, message.chat.id, context.SHARE_CONTEXT.botId);
+            // 整组消息也要记: 讨论串补齐需要 caption/发送者, 光有 file_id 不够
+            for (const item of albumMessages ?? [message]) {
+                recordMediaGroupMessage(item, context.SHARE_CONTEXT.botId);
+            }
         }
     } else if (message.media_group_id && ownImageFileId) {
         // 兜底: 未经 ChatHandler 合并的单条相册消息(理论上少见), 至少记下自己这张
         recordMediaGroupImages(message.media_group_id, [ownImageFileId], message.chat.id, context.SHARE_CONTEXT.botId);
+        recordMediaGroupMessage(message, context.SHARE_CONTEXT.botId);
     }
     const referencedMessage = message.reply_to_message;
     // 被引用的是相册时, 缓存里不足 2 张就说明整组没送达: 记下来, 后面明确告诉模型和用户
@@ -309,28 +341,41 @@ export async function extractUserMessage(message: Telegram.Message, context: Wor
     if (ENV.REPLY_THREAD_CONTEXT && referencedMessage && !isReplyToBot) {
         const botIdStr = `${context.SHARE_CONTEXT.botId}`;
         const thread = collectReplyThread(referencedMessage).filter(item => !item.from?.is_bot && `${item.from?.id}` !== botIdStr);
-        if (thread.length >= 2) {
-            // 先给直接目标及其相册留位置，再取最近祖先；文本仍按真实链从早到晚展示。
+        // 相册各条之间没有 reply 关系, 回溯链从被引用的那张起步就断了,
+        // 同组的其它条(可能带 caption)会整组丢掉。这里把链上每条所属的相册成员补进来。
+        const expanded = expandThreadWithAlbums(thread, context.SHARE_CONTEXT.botId);
+        if (expanded.length >= 2) {
+            // 图片顺序: 被直接引用的那张及其相册排最前, 再按时间倒序取最近祖先。
+            // orderedImages 的下标决定文本里 [图片N] 的编号。
+            const orderedImages: string[] = [];
             if (ENV.EXTRA_MESSAGE_MEDIA_COMPATIBLE.includes('image')) {
                 const candidates: string[] = [];
                 appendReferencedImageFileIds(referencedMessage, candidates, context.SHARE_CONTEXT.botId);
-                for (const item of [...thread].reverse()) appendReferencedImageFileIds(item, candidates, context.SHARE_CONTEXT.botId);
+                for (const item of [...expanded].reverse()) appendReferencedImageFileIds(item, candidates, context.SHARE_CONTEXT.botId);
                 let referencedCount = 0;
                 for (const id of candidates) {
                     if (imageFileIds.includes(id))
                         continue;
                     if (referencedCount++ >= MAX_THREAD_IMAGES)
                         break;
+                    orderedImages.push(id);
                     imageFileIds.push(id);
                 }
             }
             const lines: string[] = [];
-            for (const item of thread) {
+            for (const item of expanded) {
                 const selected = item.message_id === referencedMessage.message_id ? quote : undefined;
                 quoteInThread ||= !!selected;
                 const content = selected || item.text || item.caption || '';
+                // 有图就给个带编号的占位符, 编号与 orderedImages 下标一致,
+                // 模型才能把"哪句话"和"哪张图"对上。
                 const fileId = extractImageFileID(item);
-                lines.push(`${threadDisplayName(item)}${selected ? '（引用原文）' : ''}: ${content || (fileId ? '[图片]' : '[不支持的内容]')}`);
+                const imageTag = fileId ? imagePlaceholder(orderedImages.indexOf(fileId)) : '';
+                // 有 caption 时把编号附在后面, 否则模型分不清这段话配的是哪张图
+                const body = content
+                    ? (imageTag ? `${content} ${imageTag}` : content)
+                    : (imageTag || '[不支持的内容]');
+                lines.push(`${threadDisplayName(item)}${selected ? '（引用原文）' : ''}: ${body}`);
             }
             text = `${text}\n[引用讨论串, 按时间从早到晚]\n${lines.join('\n')}`;
             threadHandled = true;

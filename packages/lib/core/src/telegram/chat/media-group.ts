@@ -102,6 +102,48 @@ export function recordMediaGroupImages(groupId: string, fileIds: string[], chatI
     mediaGroupImageCache.set(groupId, { fileIds: [...fileIds], expires });
 }
 
+// 取某相册的整组消息(用于讨论串补齐: 相册各条之间没有 reply 关系, 只靠 file_id 补不了 caption)。
+// 未记录过则返回空数组。
+const mediaGroupMessageCache = new Map<string, { messages: Telegram.Message[]; expires: number }>();
+
+export function recordMediaGroupMessage(message: Telegram.Message, botId?: number): void {
+    if (!message.media_group_id) {
+        return;
+    }
+    const key = scopedGroup(message.media_group_id, message.chat.id, botId);
+    const expires = Date.now() + MEDIA_GROUP_IMAGE_CACHE_TTL_MS;
+    const entry = mediaGroupMessageCache.get(key);
+    if (entry) {
+        if (!entry.messages.some(item => item.message_id === message.message_id)) {
+            entry.messages.push(message);
+            entry.messages.sort((a, b) => a.message_id - b.message_id);
+        }
+        entry.expires = expires;
+        return;
+    }
+    while (mediaGroupMessageCache.size >= MEDIA_GROUP_IMAGE_CACHE_MAX) {
+        const oldest = mediaGroupMessageCache.keys().next();
+        if (oldest.done) {
+            break;
+        }
+        mediaGroupMessageCache.delete(oldest.value);
+    }
+    mediaGroupMessageCache.set(key, { messages: [message], expires });
+}
+
+export function getMediaGroupMessages(groupId: string, chatId?: number, botId?: number): Telegram.Message[] {
+    const key = scopedGroup(groupId, chatId, botId);
+    const entry = mediaGroupMessageCache.get(key);
+    if (!entry) {
+        return [];
+    }
+    if (entry.expires < Date.now()) {
+        mediaGroupMessageCache.delete(key);
+        return [];
+    }
+    return entry.messages;
+}
+
 // 取某相册的全部图片 file_id; 缓存未命中/已过期返回 null(调用方退化为只带被引用的那一张)
 export function getMediaGroupImageFileIds(groupId: string, chatId?: number, botId?: number): string[] | null {
     // 无 chat 的键仅供独立调用；真实入口按 bot+chat 隔离，绝不回退到别的作用域。
@@ -126,4 +168,5 @@ export function clearMediaGroupCachesForTest(): void {
     pendingMediaGroups.clear();
     completedMediaGroups.clear();
     mediaGroupImageCache.clear();
+    mediaGroupMessageCache.clear();
 }
