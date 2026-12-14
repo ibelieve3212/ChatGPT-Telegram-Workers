@@ -178,8 +178,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1797273287;
-const BUILD_VERSION = "d483f43";
+const BUILD_TIMESTAMP = 1797273919;
+const BUILD_VERSION = "c6f580c";
 function createAgentUserConfig() {
   return Object.assign(
     {},
@@ -8664,7 +8664,21 @@ class ImgCommandHandler {
       if (dynamicMedia && fileIds.length === 0) {
         return sender.sendPlainText("ERROR: 动态表情包/动图暂不支持直接修改，请截图或转为静态图片后再试");
       }
-      const blobs = await Promise.all(fileIds.map((fileId) => downloadImageBlob(fileId, context)));
+      const downloaded = await Promise.all(fileIds.map(async (fileId) => {
+        try {
+          return await downloadImageBlob(fileId, context);
+        } catch (e) {
+          console.error(`[img] 底图下载失败, 跳过: ${fileId}`, e);
+          return null;
+        }
+      }));
+      const blobs = downloaded.filter((blob) => blob !== null);
+      if (fileIds.length > 0 && blobs.length === 0) {
+        throw new Error("底图下载失败, 请重试或换一张图");
+      }
+      if (blobs.length < fileIds.length) {
+        debugLog("[diag] 部分底图下载失败:", { requested: fileIds.length, got: blobs.length });
+      }
       const inputImage = blobs.length === 0 ? void 0 : blobs.length === 1 ? blobs[0] : blobs;
       debugLog("[diag] 生图底图:", { count: blobs.length, dynamicMedia });
       const result = await imageAgent.request(subcommand, context.USER_CONFIG, inputImage);
@@ -10106,7 +10120,21 @@ class ImageEditHandler {
     return withPending(sender, message, async () => {
       try {
         const ids = [... new Set([fileId, ...(context.albumMessages ?? [message]).map(extractImageFileID).filter((id) => !!id)])].slice(0, 16);
-        const sources = await Promise.all(ids.map((id) => downloadImageBlob(id, context)));
+        const downloaded = await Promise.all(ids.map(async (id) => {
+          try {
+            return await downloadImageBlob(id, context);
+          } catch (e) {
+            console.error(`[image-edit] 底图下载失败, 跳过: ${id}`, e);
+            return null;
+          }
+        }));
+        const sources = downloaded.filter((blob) => blob !== null);
+        if (sources.length === 0) {
+          throw new Error("底图下载失败, 请重试或换一张图");
+        }
+        if (sources.length < ids.length) {
+          debugLog("[diag] ImageEditHandler 部分底图失败:", { requested: ids.length, got: sources.length });
+        }
         const source = sources.length === 1 ? sources[0] : sources;
         const imageAgent = loadImageGen(context.USER_CONFIG);
         if (!imageAgent) {
