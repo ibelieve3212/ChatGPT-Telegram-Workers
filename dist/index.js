@@ -178,8 +178,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1797064339;
-const BUILD_VERSION = "c8dc047";
+const BUILD_TIMESTAMP = 1797263921;
+const BUILD_VERSION = "05c5806";
 function createAgentUserConfig() {
   return Object.assign(
     {},
@@ -3397,6 +3397,43 @@ function recordMediaGroupImages(groupId, fileIds, chatId, botId) {
   }
   mediaGroupImageCache.set(groupId, { fileIds: [...fileIds], expires });
 }
+const mediaGroupMessageCache =  new Map();
+function recordMediaGroupMessage(message, botId) {
+  if (!message.media_group_id) {
+    return;
+  }
+  const key = scopedGroup(message.media_group_id, message.chat.id, botId);
+  const expires = Date.now() + MEDIA_GROUP_IMAGE_CACHE_TTL_MS;
+  const entry = mediaGroupMessageCache.get(key);
+  if (entry) {
+    if (!entry.messages.some((item) => item.message_id === message.message_id)) {
+      entry.messages.push(message);
+      entry.messages.sort((a, b) => a.message_id - b.message_id);
+    }
+    entry.expires = expires;
+    return;
+  }
+  while (mediaGroupMessageCache.size >= MEDIA_GROUP_IMAGE_CACHE_MAX) {
+    const oldest = mediaGroupMessageCache.keys().next();
+    if (oldest.done) {
+      break;
+    }
+    mediaGroupMessageCache.delete(oldest.value);
+  }
+  mediaGroupMessageCache.set(key, { messages: [message], expires });
+}
+function getMediaGroupMessages(groupId, chatId, botId) {
+  const key = scopedGroup(groupId, chatId, botId);
+  const entry = mediaGroupMessageCache.get(key);
+  if (!entry) {
+    return [];
+  }
+  if (entry.expires < Date.now()) {
+    mediaGroupMessageCache.delete(key);
+    return [];
+  }
+  return entry.messages;
+}
 function getMediaGroupImageFileIds(groupId, chatId, botId) {
   const key = scopedGroup(groupId, chatId, botId);
   const entry = mediaGroupImageCache.get(key);
@@ -3654,6 +3691,26 @@ function extractEditImageFileID(message) {
   }
   return null;
 }
+function imagePlaceholder(index) {
+  return index >= 0 ? `[图片${index + 1}]` : "[图片]";
+}
+function expandThreadWithAlbums(thread, botId) {
+  const merged =  new Map();
+  for (const item of thread) {
+    merged.set(item.message_id, item);
+  }
+  for (const item of [...thread]) {
+    if (!item.media_group_id) {
+      continue;
+    }
+    for (const sibling of getMediaGroupMessages(item.media_group_id, item.chat.id, botId)) {
+      if (!merged.has(sibling.message_id) && `${sibling.from?.id}` !== `${botId}`) {
+        merged.set(sibling.message_id, sibling);
+      }
+    }
+  }
+  return [...merged.values()].sort((a, b) => a.message_id - b.message_id);
+}
 function appendReferencedImageFileIds(referencedMessage, imageFileIds, botId) {
   let fileIds = referencedMessage.media_group_id ? getMediaGroupImageFileIds(referencedMessage.media_group_id, referencedMessage.chat.id, botId) : null;
   if (!fileIds || fileIds.length === 0) {
@@ -3709,9 +3766,13 @@ async function extractUserMessage(message, context, albumMessages = null) {
     }
     if (message.media_group_id) {
       recordMediaGroupImages(message.media_group_id, groupFileIds, message.chat.id, context.SHARE_CONTEXT.botId);
+      for (const item of albumMessages ?? [message]) {
+        recordMediaGroupMessage(item, context.SHARE_CONTEXT.botId);
+      }
     }
   } else if (message.media_group_id && ownImageFileId) {
     recordMediaGroupImages(message.media_group_id, [ownImageFileId], message.chat.id, context.SHARE_CONTEXT.botId);
+    recordMediaGroupMessage(message, context.SHARE_CONTEXT.botId);
   }
   const referencedMessage = message.reply_to_message;
   const albumIncomplete = !!referencedMessage && !!referencedMessage.media_group_id && albumImageCount(referencedMessage, context.SHARE_CONTEXT.botId) < ALBUM_MIN_SIZE;
@@ -3722,27 +3783,32 @@ async function extractUserMessage(message, context, albumMessages = null) {
   if (ENV.REPLY_THREAD_CONTEXT && referencedMessage && !isReplyToBot) {
     const botIdStr = `${context.SHARE_CONTEXT.botId}`;
     const thread = collectReplyThread(referencedMessage).filter((item) => !item.from?.is_bot && `${item.from?.id}` !== botIdStr);
-    if (thread.length >= 2) {
+    const expanded = expandThreadWithAlbums(thread, context.SHARE_CONTEXT.botId);
+    if (expanded.length >= 2) {
+      const orderedImages = [];
       if (ENV.EXTRA_MESSAGE_MEDIA_COMPATIBLE.includes("image")) {
         const candidates = [];
         appendReferencedImageFileIds(referencedMessage, candidates, context.SHARE_CONTEXT.botId);
-        for (const item of [...thread].reverse()) appendReferencedImageFileIds(item, candidates, context.SHARE_CONTEXT.botId);
+        for (const item of [...expanded].reverse()) appendReferencedImageFileIds(item, candidates, context.SHARE_CONTEXT.botId);
         let referencedCount = 0;
         for (const id of candidates) {
           if (imageFileIds.includes(id))
             continue;
           if (referencedCount++ >= MAX_THREAD_IMAGES)
             break;
+          orderedImages.push(id);
           imageFileIds.push(id);
         }
       }
       const lines = [];
-      for (const item of thread) {
+      for (const item of expanded) {
         const selected = item.message_id === referencedMessage.message_id ? quote : void 0;
         quoteInThread ||= !!selected;
         const content = selected || item.text || item.caption || "";
         const fileId = extractImageFileID(item);
-        lines.push(`${threadDisplayName(item)}${selected ? "（引用原文）" : ""}: ${content || (fileId ? "[图片]" : "[不支持的内容]")}`);
+        const imageTag = fileId ? imagePlaceholder(orderedImages.indexOf(fileId)) : "";
+        const body = content ? imageTag ? `${content} ${imageTag}` : content : imageTag || "[不支持的内容]";
+        lines.push(`${threadDisplayName(item)}${selected ? "（引用原文）" : ""}: ${body}`);
       }
       text = `${text}
 [引用讨论串, 按时间从早到晚]
