@@ -178,8 +178,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1797279895;
-const BUILD_VERSION = "23bb842";
+const BUILD_TIMESTAMP = 1797280217;
+const BUILD_VERSION = "0319353";
 function createAgentUserConfig() {
   return Object.assign(
     {},
@@ -1231,16 +1231,16 @@ class Cache {
   constructor() {
     this.maxItems = 10;
     this.maxAge = 1e3 * 60 * 60;
-    this.cache = {};
+    this.cache =  Object.create(null);
     this.set = this.set.bind(this);
     this.get = this.get.bind(this);
   }
   set(key, value) {
-    this.trim();
     this.cache[key] = {
       value,
       time: Date.now()
     };
+    this.trim();
   }
   get(key) {
     this.trim();
