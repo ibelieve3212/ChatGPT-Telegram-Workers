@@ -48,7 +48,23 @@ export class ImageEditHandler implements MessageHandler {
             try {
                 // 被回复生成图优先，本轮明确附带的单图/相册也属于编辑输入；不扫会话旧图。
                 const ids = [...new Set([fileId, ...(context.albumMessages ?? [message]).map(extractImageFileID).filter((id): id is string => !!id)])].slice(0, 16);
-                const sources = await Promise.all(ids.map(id => downloadImageBlob(id, context)));
+                // 单张失败不应让整次编辑失败: 被回复的生成图通常是好的,
+                // 不该因为本轮附带的一张坏图就整单报错。
+                const downloaded = await Promise.all(ids.map(async (id) => {
+                    try {
+                        return await downloadImageBlob(id, context);
+                    } catch (e) {
+                        console.error(`[image-edit] 底图下载失败, 跳过: ${id}`, e);
+                        return null;
+                    }
+                }));
+                const sources = downloaded.filter((blob): blob is Blob => blob !== null);
+                if (sources.length === 0) {
+                    throw new Error('底图下载失败, 请重试或换一张图');
+                }
+                if (sources.length < ids.length) {
+                    debugLog('[diag] ImageEditHandler 部分底图失败:', { requested: ids.length, got: sources.length });
+                }
                 const source = sources.length === 1 ? sources[0] : sources;
                 const imageAgent = loadImageGen(context.USER_CONFIG);
                 if (!imageAgent) {

@@ -246,6 +246,35 @@ describe('imgCommandHandler 回复图片 + 指令 = 带图改图', () => {
         expect(JSON.stringify(mockSendMessage.mock.calls[0][0])).toContain('Image function is disabled');
     });
 
+    it('相册多张里只失败一张时, 整体不该失败(应跳过坏图继续)', async () => {
+        // 相册 3 张, 第 2 张下载 404。Promise.all 是全或无, 一张坏就整单失败,
+        // 用户只看到 ERROR, 明明另外两张是好的。
+        fetchMock.mockImplementation(async (input: any) => {
+            const url = String(typeof input === 'string' ? input : input.url);
+            if (url.includes('/file/bot')) {
+                if (url.includes('file_bad')) {
+                    return new Response('not found', { status: 404 });
+                }
+                return new Response(new Uint8Array([0xFF, 0xD8, 0xFF, 0xE0]), {
+                    headers: { 'content-type': 'image/jpeg' },
+                });
+            }
+            return new Response(JSON.stringify({ data: [{ b64_json: MINIMAL_JPEG_B64 }] }), {
+                status: 200,
+                headers: { 'content-type': 'application/json' },
+            });
+        });
+        const album = imageMessage(50, 999, ['file_good1', 'file_bad', 'file_good2']);
+        album.media_group_id = 'albumX';
+        recordMediaGroupImages('albumX', ['file_good1', 'file_bad', 'file_good2'], 111, 42);
+        const result = await new ImgCommandHandler().handle(commandMessage('.生图 去掉汽车', album), '去掉汽车', createContext());
+
+        // 好图应该继续发出去
+        expect(editCalls().length).toBe(1);
+        expect(mockSendPhoto).toHaveBeenCalled();
+        expect(result.status).toBe(200);
+    });
+
     it('底图下载失败时回复 ERROR 文本', async () => {
         fetchMock.mockImplementation(async (input: any) => {
             const url = String(typeof input === 'string' ? input : input.url);
@@ -262,7 +291,8 @@ describe('imgCommandHandler 回复图片 + 指令 = 带图改图', () => {
 
         expect(editCalls().length).toBe(0);
         expect(mockSendPhoto).not.toHaveBeenCalled();
-        expect(JSON.stringify(mockSendMessage.mock.calls[0][0])).toContain('下载图片失败');
+        // 全部失败时明确报错, 不退化成文生图
+        expect(JSON.stringify(mockSendMessage.mock.calls[0][0])).toContain('底图下载失败');
     });
 });
 

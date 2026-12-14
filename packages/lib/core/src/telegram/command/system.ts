@@ -106,7 +106,24 @@ export class ImgCommandHandler implements CommandHandler {
             if (dynamicMedia && fileIds.length === 0) {
                 return sender.sendPlainText('ERROR: 动态表情包/动图暂不支持直接修改，请截图或转为静态图片后再试');
             }
-            const blobs = await Promise.all(fileIds.map(fileId => downloadImageBlob(fileId, context)));
+            // 单张底图失败不应让整次生图失败: 相册 16 张里坏一张就全盘报错,
+            // 用户明明还有好图可用。逐张兜住, 只保留成功的。
+            const downloaded = await Promise.all(fileIds.map(async (fileId) => {
+                try {
+                    return await downloadImageBlob(fileId, context);
+                } catch (e) {
+                    console.error(`[img] 底图下载失败, 跳过: ${fileId}`, e);
+                    return null;
+                }
+            }));
+            const blobs = downloaded.filter((blob): blob is Blob => blob !== null);
+            // 有底图却全部下载失败: 明确报错, 不退化成文生图(那会画出一张完全无关的图)
+            if (fileIds.length > 0 && blobs.length === 0) {
+                throw new Error('底图下载失败, 请重试或换一张图');
+            }
+            if (blobs.length < fileIds.length) {
+                debugLog('[diag] 部分底图下载失败:', { requested: fileIds.length, got: blobs.length });
+            }
             const inputImage = blobs.length === 0 ? undefined : blobs.length === 1 ? blobs[0] : blobs;
             debugLog('[diag] 生图底图:', { count: blobs.length, dynamicMedia });
             const result = await imageAgent.request(subcommand, context.USER_CONFIG, inputImage);

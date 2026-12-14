@@ -241,4 +241,35 @@ describe('imageEditHandler 回复生成图直接编辑', () => {
         expect(mockSendMessage).toHaveBeenCalledTimes(2); // 等待占位 + 错误提示
         expect(JSON.stringify(mockSendMessage.mock.calls.at(-1)?.[0])).toContain('upstream busy');
     });
+
+    it('本轮附带的相册里只失败一张时, 整体不该失败', async () => {
+        // ImageEditHandler 也用 Promise.all 下载底图: 一张坏就整单报错,
+        // 明明被回复的生成图是好的。
+        fetchMock.mockImplementation(async (input: any) => {
+            const url = String(typeof input === 'string' ? input : input.url);
+            if (url.includes('/images/edits')) {
+                return new Response(JSON.stringify({ data: [{ b64_json: MINIMAL_JPEG_B64 }] }), {
+                    status: 200,
+                    headers: { 'content-type': 'application/json' },
+                });
+            }
+            if (url.includes('file_bad')) {
+                return new Response('not found', { status: 404 });
+            }
+            return new Response(new Uint8Array([0xFF, 0xD8, 0xFF, 0xE0]), {
+                headers: { 'content-type': 'image/jpeg' },
+            });
+        });
+        const referenced = botPhotoMessage(50, ['file_generated']);
+        const message = replyMessage('把背景换成蓝色', referenced);
+        // 本轮还附带了一张坏图
+        (message as any).photo = [{ file_id: 'file_bad', file_unique_id: 'ub', width: 10, height: 10 }];
+        const context = createContext();
+        const result = await new ImageEditHandler().handle(message, context);
+
+        // 被回复的生成图是好的, 编辑应当成功
+        expect(editCalls().length).toBe(1);
+        expect(mockSendPhoto).toHaveBeenCalled();
+        expect(result?.status).toBe(200);
+    });
 });
