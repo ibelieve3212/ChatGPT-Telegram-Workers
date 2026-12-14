@@ -178,8 +178,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1797275149;
-const BUILD_VERSION = "a72b00d";
+const BUILD_TIMESTAMP = 1797275661;
+const BUILD_VERSION = "bf272f8";
 function createAgentUserConfig() {
   return Object.assign(
     {},
@@ -773,6 +773,10 @@ function getChatCompletionTimeoutBudgetMs() {
 }
 function getChatCompletionDeadlineMs(requestStartedAt = Date.now()) {
   return requestStartedAt + getChatCompletionTimeoutBudgetMs();
+}
+const IMAGE_GEN_MIN_TIMEOUT_MS = 18e4;
+function getImageGenerationTimeoutMs() {
+  return Math.max(getChatCompletionTimeoutBudgetMs(), IMAGE_GEN_MIN_TIMEOUT_MS);
 }
 function remainingDeadlineMs(deadlineMs) {
   return Math.max(0, deadlineMs - Date.now());
@@ -1544,7 +1548,7 @@ class Dalle {
       });
     }
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), getChatCompletionDeadlineMs() - Date.now());
+    const timeout = setTimeout(() => controller.abort(), Math.max(1e3, getImageGenerationTimeoutMs()));
     let response;
     let responseText;
     try {
