@@ -4,6 +4,8 @@ import type { ChatAgentResponse, DataItemContent, HistoryItem, ImageDiagCounter,
 export interface ImageRealContent {
     url?: string;
     base64?: string;
+    // 来自 data URI 的 MIME(如 image/png), 供调用方保留原始格式
+    mimeType?: string;
 }
 
 /** 新建图片加载统计器 */
@@ -66,13 +68,23 @@ export function extractImageContent(imageData: DataItemContent | URL): ImageReal
         return { url: imageData.href };
     }
     // 2. 判断 DataContent 的具体类型
-    // 检查是否为字符串（包括 base64）
+    // 检查是否为字符串（包括 base64 / data URI）
     if (typeof imageData === 'string') {
         if (imageData.startsWith('http')) {
             return { url: imageData };
-        } else {
-            return { base64: imageData };
         }
+        // data URI 已经是完整的 "data:image/png;base64,xxx" 形式:
+        // 若当裸 base64 返回, 调用方 renderBase64DataURI 会再拼一次前缀,
+        // 变成 "data:image/png;base64,data:image/png;base64,xxx", 图片必然损坏。
+        if (imageData.startsWith('data:')) {
+            const [meta, payload] = imageData.split(';base64,');
+            if (payload !== undefined) {
+                return { base64: payload, mimeType: meta.replace(/^data:/, '') };
+            }
+            // 非 base64 的 data URI(如 data:image/svg+xml,<svg...) 原样当 url 交给上层
+            return { url: imageData };
+        }
+        return { base64: imageData };
     }
     if (typeof Buffer !== 'undefined') {
         if (imageData instanceof Uint8Array) {
