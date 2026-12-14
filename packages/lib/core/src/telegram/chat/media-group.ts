@@ -69,76 +69,81 @@ export function collectMediaGroup(message: Telegram.Message, quietMs = 1500, sco
     return entry.deferred;
 }
 
-// --- 场景二: 引用相册时按 media_group_id 取回整组图片 ---
-interface MediaGroupImages {
+// --- 场景二: 引用相册时按 media_group_id 取回整组图片与整组消息 ---
+// file_id 和完整消息放在同一条记录里: 两者必须同时有效、同时淘汰。
+// 拆成两个 Map 时容量各自独立计数, 极端情况下会出现「还有图但没有消息」
+// 或「有消息但图已丢」的半条记录。
+interface MediaGroupEntry {
     fileIds: string[];
+    messages: Telegram.Message[];
     expires: number;
 }
 
-const mediaGroupImageCache = new Map<string, MediaGroupImages>();
+const mediaGroupCache = new Map<string, MediaGroupEntry>();
 
-// 收到相册消息时记录该组图片的 file_id(自动去重, 组内多条消息逐条补齐)
-export function recordMediaGroupImages(groupId: string, fileIds: string[], chatId?: number, botId?: number): void {
-    groupId = scopedGroup(groupId, chatId, botId);
-    const expires = Date.now() + MEDIA_GROUP_IMAGE_CACHE_TTL_MS;
-    const entry = mediaGroupImageCache.get(groupId);
-    if (entry) {
-        for (const id of fileIds) {
-            if (!entry.fileIds.includes(id)) {
-                entry.fileIds.push(id);
+// 取或新建一条记录, 顺带处理过期与容量淘汰(统一在写入口做)
+function openMediaGroupEntry(key: string): MediaGroupEntry {
+    const now = Date.now();
+    const existing = mediaGroupCache.get(key);
+    if (existing) {
+        if (existing.expires >= now) {
+            return existing;
+        }
+        mediaGroupCache.delete(key);
+    }
+    // 空间不够时: 先清所有已过期条目, 仍不够再按插入顺序淘汰最旧
+    if (mediaGroupCache.size >= MEDIA_GROUP_IMAGE_CACHE_MAX) {
+        for (const [key, value] of mediaGroupCache) {
+            if (value.expires < now) {
+                mediaGroupCache.delete(key);
             }
         }
-        entry.expires = expires;
-        return;
     }
-    // 超出容量时按插入顺序淘汰最旧条目(Map 迭代顺序即插入顺序)
-    while (mediaGroupImageCache.size >= MEDIA_GROUP_IMAGE_CACHE_MAX) {
-        const oldest = mediaGroupImageCache.keys().next();
+    while (mediaGroupCache.size >= MEDIA_GROUP_IMAGE_CACHE_MAX) {
+        const oldest = mediaGroupCache.keys().next();
         if (oldest.done) {
             break;
         }
-        mediaGroupImageCache.delete(oldest.value);
+        mediaGroupCache.delete(oldest.value);
     }
-    mediaGroupImageCache.set(groupId, { fileIds: [...fileIds], expires });
+    const entry: MediaGroupEntry = { fileIds: [], messages: [], expires: now + MEDIA_GROUP_IMAGE_CACHE_TTL_MS };
+    mediaGroupCache.set(key, entry);
+    return entry;
 }
 
-// 取某相册的整组消息(用于讨论串补齐: 相册各条之间没有 reply 关系, 只靠 file_id 补不了 caption)。
-// 未记录过则返回空数组。
-const mediaGroupMessageCache = new Map<string, { messages: Telegram.Message[]; expires: number }>();
+// 收到相册消息时记录该组图片的 file_id(自动去重, 组内多条消息逐条补齐)
+export function recordMediaGroupImages(groupId: string, fileIds: string[], chatId?: number, botId?: number): void {
+    const entry = openMediaGroupEntry(scopedGroup(groupId, chatId, botId));
+    for (const id of fileIds) {
+        if (!entry.fileIds.includes(id)) {
+            entry.fileIds.push(id);
+        }
+    }
+    entry.expires = Date.now() + MEDIA_GROUP_IMAGE_CACHE_TTL_MS;
+}
 
+// 记录一条相册消息(用于讨论串补齐: 各条之间没有 reply 关系, 只靠 file_id 补不了 caption)
 export function recordMediaGroupMessage(message: Telegram.Message, botId?: number): void {
     if (!message.media_group_id) {
         return;
     }
-    const key = scopedGroup(message.media_group_id, message.chat.id, botId);
-    const expires = Date.now() + MEDIA_GROUP_IMAGE_CACHE_TTL_MS;
-    const entry = mediaGroupMessageCache.get(key);
-    if (entry) {
-        if (!entry.messages.some(item => item.message_id === message.message_id)) {
-            entry.messages.push(message);
-            entry.messages.sort((a, b) => a.message_id - b.message_id);
-        }
-        entry.expires = expires;
-        return;
+    const entry = openMediaGroupEntry(scopedGroup(message.media_group_id, message.chat.id, botId));
+    if (!entry.messages.some(item => item.message_id === message.message_id)) {
+        entry.messages.push(message);
+        entry.messages.sort((a, b) => a.message_id - b.message_id);
     }
-    while (mediaGroupMessageCache.size >= MEDIA_GROUP_IMAGE_CACHE_MAX) {
-        const oldest = mediaGroupMessageCache.keys().next();
-        if (oldest.done) {
-            break;
-        }
-        mediaGroupMessageCache.delete(oldest.value);
-    }
-    mediaGroupMessageCache.set(key, { messages: [message], expires });
+    entry.expires = Date.now() + MEDIA_GROUP_IMAGE_CACHE_TTL_MS;
 }
 
+// 取某相册的整组消息; 未记录过/已过期返回空数组
 export function getMediaGroupMessages(groupId: string, chatId?: number, botId?: number): Telegram.Message[] {
     const key = scopedGroup(groupId, chatId, botId);
-    const entry = mediaGroupMessageCache.get(key);
+    const entry = mediaGroupCache.get(key);
     if (!entry) {
         return [];
     }
     if (entry.expires < Date.now()) {
-        mediaGroupMessageCache.delete(key);
+        mediaGroupCache.delete(key);
         return [];
     }
     return entry.messages;
@@ -148,18 +153,18 @@ export function getMediaGroupMessages(groupId: string, chatId?: number, botId?: 
 export function getMediaGroupImageFileIds(groupId: string, chatId?: number, botId?: number): string[] | null {
     // 无 chat 的键仅供独立调用；真实入口按 bot+chat 隔离，绝不回退到别的作用域。
     const key = scopedGroup(groupId, chatId, botId);
-    const entry = mediaGroupImageCache.get(key);
+    const entry = mediaGroupCache.get(key);
     if (!entry) {
         return null;
     }
     if (entry.expires < Date.now()) {
-        mediaGroupImageCache.delete(key);
+        mediaGroupCache.delete(key);
         return null;
     }
     return entry.fileIds;
 }
 
-// 仅供测试: 清空两块缓存
+// 仅供测试: 清空相册相关缓存
 export function clearMediaGroupCachesForTest(): void {
     for (const entry of pendingMediaGroups.values()) {
         if (entry.timer)
@@ -167,6 +172,5 @@ export function clearMediaGroupCachesForTest(): void {
     }
     pendingMediaGroups.clear();
     completedMediaGroups.clear();
-    mediaGroupImageCache.clear();
-    mediaGroupMessageCache.clear();
+    mediaGroupCache.clear();
 }

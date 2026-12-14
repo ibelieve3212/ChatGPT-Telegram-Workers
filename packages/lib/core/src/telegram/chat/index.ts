@@ -244,9 +244,15 @@ function expandThreadWithAlbums(thread: Telegram.Message[], botId: number): Tele
         }
         for (const sibling of getMediaGroupMessages(item.media_group_id, item.chat.id, botId)) {
             // 不覆盖链上已有的原文; 排除 bot 自己发的
-            if (!merged.has(sibling.message_id) && `${sibling.from?.id}` !== `${botId}`) {
-                merged.set(sibling.message_id, sibling);
+            if (merged.has(sibling.message_id) || `${sibling.from?.id}` === `${botId}`) {
+                continue;
             }
+            // 混合相册里的视频/文档成员没有可展示内容, 补进来只会变成
+            // 「[不支持的内容]」污染讨论串。只补有图或有文字的那些。
+            if (!extractImageFileID(sibling) && !sibling.text && !sibling.caption) {
+                continue;
+            }
+            merged.set(sibling.message_id, sibling);
         }
     }
     return [...merged.values()].sort((a, b) => a.message_id - b.message_id);
@@ -346,8 +352,8 @@ export async function extractUserMessage(message: Telegram.Message, context: Wor
         const expanded = expandThreadWithAlbums(thread, context.SHARE_CONTEXT.botId);
         if (expanded.length >= 2) {
             // 图片顺序: 被直接引用的那张及其相册排最前, 再按时间倒序取最近祖先。
-            // orderedImages 的下标决定文本里 [图片N] 的编号。
-            const orderedImages: string[] = [];
+            // 注意: 本轮消息自己的图已经占了 imageFileIds 的前几格, 编号必须用
+            // imageFileIds 里的真实下标, 否则文本里的 [图片N] 会整体错位。
             if (ENV.EXTRA_MESSAGE_MEDIA_COMPATIBLE.includes('image')) {
                 const candidates: string[] = [];
                 appendReferencedImageFileIds(referencedMessage, candidates, context.SHARE_CONTEXT.botId);
@@ -358,7 +364,6 @@ export async function extractUserMessage(message: Telegram.Message, context: Wor
                         continue;
                     if (referencedCount++ >= MAX_THREAD_IMAGES)
                         break;
-                    orderedImages.push(id);
                     imageFileIds.push(id);
                 }
             }
@@ -367,10 +372,11 @@ export async function extractUserMessage(message: Telegram.Message, context: Wor
                 const selected = item.message_id === referencedMessage.message_id ? quote : undefined;
                 quoteInThread ||= !!selected;
                 const content = selected || item.text || item.caption || '';
-                // 有图就给个带编号的占位符, 编号与 orderedImages 下标一致,
-                // 模型才能把"哪句话"和"哪张图"对上。
+                // 有图就给个带编号的占位符, 编号就是它在 imageFileIds(即发送的
+                // image_url 数组)里的下标, 模型才能把"哪句话"和"哪张图"对上。
+                // 超出上限没被加进去的图 indexOf 返回 -1, 退回 [图片]。
                 const fileId = extractImageFileID(item);
-                const imageTag = fileId ? imagePlaceholder(orderedImages.indexOf(fileId)) : '';
+                const imageTag = fileId ? imagePlaceholder(imageFileIds.indexOf(fileId)) : '';
                 // 有 caption 时把编号附在后面, 否则模型分不清这段话配的是哪张图
                 const body = content
                     ? (imageTag ? `${content} ${imageTag}` : content)

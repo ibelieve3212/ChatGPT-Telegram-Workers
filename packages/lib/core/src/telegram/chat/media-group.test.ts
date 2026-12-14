@@ -9,8 +9,10 @@ import {
     clearMediaGroupCachesForTest,
     collectMediaGroup,
     getMediaGroupImageFileIds,
+    getMediaGroupMessages,
     MEDIA_GROUP_IMAGE_CACHE_MAX,
     recordMediaGroupImages,
+    recordMediaGroupMessage,
 } from './media-group';
 import { clearReplyThreadCacheForTest, recordChatMessage } from './reply-thread';
 
@@ -214,6 +216,126 @@ describe('相册缓存(recordMediaGroupImages / getMediaGroupImageFileIds)', () 
         }
         expect(getMediaGroupImageFileIds('evict-0')).toBeNull();
         expect(getMediaGroupImageFileIds(`evict-${MEDIA_GROUP_IMAGE_CACHE_MAX + 4}`)).toEqual([`f${MEDIA_GROUP_IMAGE_CACHE_MAX + 4}`]);
+    });
+});
+
+describe('两块相册缓存必须同步淘汰', () => {
+    // 隐患: file_id 缓存和消息缓存容量各自独立, 极端情况下一边还在、
+    // 另一边已被淘汰, 出现「有图能发但补不齐 caption」或反之的错配。
+    it('淘汰时 file_id 与消息一起消失, 不出现半条记录', () => {
+        const chat = -100;
+        const bot = 42;
+        // 只记 file_id, 不记消息 -> 若两块缓存独立, 消息缓存永远不会满,
+        // g0 的 file_id 会被淘汰而"消息"根本不存在; 合并后两者共用一条记录。
+        for (let i = 0; i < MEDIA_GROUP_IMAGE_CACHE_MAX + 5; i++) {
+            recordMediaGroupImages(`g${i}`, [`file${i}`], chat, bot);
+        }
+        // 最老的 g0 已淘汰
+        expect(getMediaGroupImageFileIds('g0', chat, bot)).toBeNull();
+        expect(getMediaGroupMessages('g0', chat, bot)).toEqual([]);
+        // 现在给一个仍在容量内的组补消息, 它必须能同时取到 file_id 和消息
+        const alive = `g${MEDIA_GROUP_IMAGE_CACHE_MAX}`;
+        recordMediaGroupMessage({
+            message_id: 1,
+            date: 1,
+            media_group_id: alive,
+            chat: { id: chat, type: 'supergroup' },
+            photo: [{ file_id: `file${MEDIA_GROUP_IMAGE_CACHE_MAX}`, file_unique_id: 'u', width: 1, height: 1 }],
+        } as any, bot);
+        expect(getMediaGroupImageFileIds(alive, chat, bot)).toEqual([`file${MEDIA_GROUP_IMAGE_CACHE_MAX}`]);
+        expect(getMediaGroupMessages(alive, chat, bot)).toHaveLength(1);
+        // 关键: 后写消息不能让本该淘汰的组复活, 也不能把别的组挤掉
+        expect(getMediaGroupImageFileIds('g1', chat, bot)).toBeNull();
+    });
+
+    it('只记 file_id 溢出的组, 不会留下「有消息无图」的半条记录', () => {
+        const chat = -100;
+        const bot = 42;
+        // 关键构造: 只往 file_id 缓存里塞, 塞到溢出。若两块缓存独立计数,
+        // 消息缓存是空的、永远不淘汰; 之后给被淘汰的组补消息, 就会出现
+        // 「getMediaGroupMessages 有值, 但 getMediaGroupImageFileIds 为 null」的半条记录。
+        for (let i = 0; i < MEDIA_GROUP_IMAGE_CACHE_MAX + 1; i++) {
+            recordMediaGroupImages(`h${i}`, [`hf${i}`], chat, bot);
+        }
+        const evicted = 'h0';
+        expect(getMediaGroupImageFileIds(evicted, chat, bot)).toBeNull();
+        // 旧实现: 这里会写入一个独立的 message cache, 于是"消息有、图没有"
+        recordMediaGroupMessage({
+            message_id: 1,
+            date: 1,
+            media_group_id: evicted,
+            chat: { id: chat, type: 'supergroup' },
+            photo: [{ file_id: 'hf0', file_unique_id: 'u', width: 1, height: 1 }],
+        } as any, bot);
+        // 合并实现: 写入消息会重建整条记录, 图与消息同生共死 -> 两者都有(或都没有)
+        const fileIds = getMediaGroupImageFileIds(evicted, chat, bot);
+        const messages = getMediaGroupMessages(evicted, chat, bot);
+        // 不允许"有消息但没图"这种半条记录
+        if (messages.length > 0) {
+            expect(fileIds).not.toBeNull();
+        }
+        if (fileIds !== null) {
+            expect(messages.length).toBeGreaterThan(0);
+        }
+    });
+
+    it('同一组里 file_id 与消息条数一致', () => {
+        const chat = -100;
+        const bot = 42;
+        for (let i = 0; i < 3; i++) {
+            recordMediaGroupImages('sync', [`f${i}`], chat, bot);
+            recordMediaGroupMessage({
+                message_id: i,
+                date: 1,
+                media_group_id: 'sync',
+                chat: { id: chat, type: 'supergroup' },
+                photo: [{ file_id: `f${i}`, file_unique_id: `u${i}`, width: 1, height: 1 }],
+            } as any, bot);
+        }
+        expect(getMediaGroupImageFileIds('sync', chat, bot)).toHaveLength(3);
+        expect(getMediaGroupMessages('sync', chat, bot)).toHaveLength(3);
+    });
+});
+
+describe('混合相册(图片+视频)', () => {
+    it('视频成员不塞进讨论串正文, 只保留能展示的内容', async () => {
+        clearReplyThreadCacheForTest();
+        ENV.REPLY_THREAD_CONTEXT = true;
+        const context = createContext();
+        Object.assign(context.SHARE_CONTEXT, { chatHistoryKey: 'history:mix', chatType: 'private' });
+        const chat = { id: 111, type: 'private' } as const;
+        const user = { id: 111, is_bot: false, first_name: 'u' };
+        // 真实讨论: 张三先发一句话, 李四引用它发了混合相册
+        const root = { message_id: 9, date: 1, chat, from: { id: 111, is_bot: false, first_name: '张三' }, text: '看看这个板子' } as any;
+        const img = { message_id: 10, date: 1, media_group_id: 'mix', chat, from: { id: 112, is_bot: false, first_name: '李四' }, photo: [{ file_id: 'pi', file_unique_id: 'pi', width: 1, height: 1 }], reply_to_message: root } as any;
+        const vid = { message_id: 11, date: 2, media_group_id: 'mix', chat, from: { id: 112, is_bot: false, first_name: '李四' }, video: { file_id: 'pv', file_unique_id: 'pv', width: 1, height: 1, duration: 1 } } as any;
+        recordChatMessage(root);
+        recordChatMessage(img);
+        recordChatMessage(vid);
+        recordMediaGroupImages('mix', ['pi'], chat.id, 42);
+        recordMediaGroupMessage(img, 42);
+        recordMediaGroupMessage(vid, 42);
+
+        const { params } = await extractUserMessage({
+            message_id: 20,
+            date: 3,
+            chat,
+            from: user,
+            text: '这是什么',
+            reply_to_message: img,
+        } as any, context);
+
+        const text = textOf(params);
+        process.stdout.write(`
+[混合相册]
+${text}
+`);
+        // 视频那条不该以「[不支持的内容]」的形式污染讨论串
+        expect(text).not.toContain('[不支持的内容]');
+        // 被引用的那张图仍要出现在讨论串里(展示名取自 from.first_name)
+        expect(text).toContain('李四: [图片1]');
+        expect(text).toContain('张三: 看看这个板子');
+        expect(text).toContain('[引用讨论串, 按时间从早到晚]');
     });
 });
 
@@ -605,6 +727,39 @@ describe('群聊引用与机器人会话历史分离', () => {
             '用户: [图片1]',
             '用户: 这板子怎么修',
         ].join('\n'));
+    });
+
+    it('本轮自己带图又引用带图讨论时, [图片N] 的编号必须对上 image_url 的真实下标', async () => {
+        // 本轮消息自己带一张图 -> 它占 imageFileIds[0]
+        // 引用链里带两张图 -> 附录时排到 [1]、[2]
+        const root = groupMessage(10, { photo: photo('thread-img-1') });
+        const mid = groupMessage(11, { text: '这张图有问题', reply_to_message: root });
+        const tail = groupMessage(12, { photo: photo('thread-img-2'), reply_to_message: mid });
+        for (const m of [root, mid, tail]) {
+            recordChatMessage(m);
+        }
+        await ask(groupMessage(13, {
+            text: '.小助手 对比一下',
+            photo: photo('own-img'),
+            reply_to_message: tail,
+        }));
+
+        const prompt = llmBodies[0].messages.at(-1);
+        const parts: any[] = Array.isArray(prompt.content) ? prompt.content : [{ type: 'text', text: prompt.content }];
+        const text = parts.filter(p => p.type === 'text').map(p => p.text).join('');
+        // 走到 LLM 请求体时图片段是 { type: 'image_url', image_url: { url } }
+        const images = parts.filter(p => p.type === 'image_url').map(p => p.image_url.url as string);
+        const names = images.map(url => url.split('/').at(-1));
+
+        // [图片N] 里的 N 是 1-based: [图片1] 就是 image_url 数组的第一张。
+        // 本轮自己的图占第 1 位, 讨论串里的两张排在后面。
+        expect(names).toEqual(['own-img.jpg', 'thread-img-2.jpg', 'thread-img-1.jpg']);
+        expect(text).toContain('用户: [图片2]');
+        expect(text).toContain('用户: [图片3]');
+        // 逐条核对: 文本里每个 [图片N] 都指向真实存在的那一张
+        for (const match of text.matchAll(/\[图片(\d+)\]/g)) {
+            expect(names[Number(match[1]) - 1]).toBeDefined();
+        }
     });
 
     it('引用群友讨论中选中的一段，保留上游发言但不替换成整条原文', async () => {
