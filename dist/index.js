@@ -178,8 +178,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1797263921;
-const BUILD_VERSION = "05c5806";
+const BUILD_TIMESTAMP = 1797267251;
+const BUILD_VERSION = "f43a039";
 function createAgentUserConfig() {
   return Object.assign(
     {},
@@ -3374,74 +3374,74 @@ function collectMediaGroup(message, quietMs = 1500, scope = "") {
   }, quietMs);
   return entry.deferred;
 }
-const mediaGroupImageCache =  new Map();
-function recordMediaGroupImages(groupId, fileIds, chatId, botId) {
-  groupId = scopedGroup(groupId, chatId, botId);
-  const expires = Date.now() + MEDIA_GROUP_IMAGE_CACHE_TTL_MS;
-  const entry = mediaGroupImageCache.get(groupId);
-  if (entry) {
-    for (const id of fileIds) {
-      if (!entry.fileIds.includes(id)) {
-        entry.fileIds.push(id);
+const mediaGroupCache =  new Map();
+function openMediaGroupEntry(key) {
+  const now = Date.now();
+  const existing = mediaGroupCache.get(key);
+  if (existing) {
+    if (existing.expires >= now) {
+      return existing;
+    }
+    mediaGroupCache.delete(key);
+  }
+  if (mediaGroupCache.size >= MEDIA_GROUP_IMAGE_CACHE_MAX) {
+    for (const [key2, value] of mediaGroupCache) {
+      if (value.expires < now) {
+        mediaGroupCache.delete(key2);
       }
     }
-    entry.expires = expires;
-    return;
   }
-  while (mediaGroupImageCache.size >= MEDIA_GROUP_IMAGE_CACHE_MAX) {
-    const oldest = mediaGroupImageCache.keys().next();
+  while (mediaGroupCache.size >= MEDIA_GROUP_IMAGE_CACHE_MAX) {
+    const oldest = mediaGroupCache.keys().next();
     if (oldest.done) {
       break;
     }
-    mediaGroupImageCache.delete(oldest.value);
+    mediaGroupCache.delete(oldest.value);
   }
-  mediaGroupImageCache.set(groupId, { fileIds: [...fileIds], expires });
+  const entry = { fileIds: [], messages: [], expires: now + MEDIA_GROUP_IMAGE_CACHE_TTL_MS };
+  mediaGroupCache.set(key, entry);
+  return entry;
 }
-const mediaGroupMessageCache =  new Map();
+function recordMediaGroupImages(groupId, fileIds, chatId, botId) {
+  const entry = openMediaGroupEntry(scopedGroup(groupId, chatId, botId));
+  for (const id of fileIds) {
+    if (!entry.fileIds.includes(id)) {
+      entry.fileIds.push(id);
+    }
+  }
+  entry.expires = Date.now() + MEDIA_GROUP_IMAGE_CACHE_TTL_MS;
+}
 function recordMediaGroupMessage(message, botId) {
   if (!message.media_group_id) {
     return;
   }
-  const key = scopedGroup(message.media_group_id, message.chat.id, botId);
-  const expires = Date.now() + MEDIA_GROUP_IMAGE_CACHE_TTL_MS;
-  const entry = mediaGroupMessageCache.get(key);
-  if (entry) {
-    if (!entry.messages.some((item) => item.message_id === message.message_id)) {
-      entry.messages.push(message);
-      entry.messages.sort((a, b) => a.message_id - b.message_id);
-    }
-    entry.expires = expires;
-    return;
+  const entry = openMediaGroupEntry(scopedGroup(message.media_group_id, message.chat.id, botId));
+  if (!entry.messages.some((item) => item.message_id === message.message_id)) {
+    entry.messages.push(message);
+    entry.messages.sort((a, b) => a.message_id - b.message_id);
   }
-  while (mediaGroupMessageCache.size >= MEDIA_GROUP_IMAGE_CACHE_MAX) {
-    const oldest = mediaGroupMessageCache.keys().next();
-    if (oldest.done) {
-      break;
-    }
-    mediaGroupMessageCache.delete(oldest.value);
-  }
-  mediaGroupMessageCache.set(key, { messages: [message], expires });
+  entry.expires = Date.now() + MEDIA_GROUP_IMAGE_CACHE_TTL_MS;
 }
 function getMediaGroupMessages(groupId, chatId, botId) {
   const key = scopedGroup(groupId, chatId, botId);
-  const entry = mediaGroupMessageCache.get(key);
+  const entry = mediaGroupCache.get(key);
   if (!entry) {
     return [];
   }
   if (entry.expires < Date.now()) {
-    mediaGroupMessageCache.delete(key);
+    mediaGroupCache.delete(key);
     return [];
   }
   return entry.messages;
 }
 function getMediaGroupImageFileIds(groupId, chatId, botId) {
   const key = scopedGroup(groupId, chatId, botId);
-  const entry = mediaGroupImageCache.get(key);
+  const entry = mediaGroupCache.get(key);
   if (!entry) {
     return null;
   }
   if (entry.expires < Date.now()) {
-    mediaGroupImageCache.delete(key);
+    mediaGroupCache.delete(key);
     return null;
   }
   return entry.fileIds;
@@ -3704,9 +3704,13 @@ function expandThreadWithAlbums(thread, botId) {
       continue;
     }
     for (const sibling of getMediaGroupMessages(item.media_group_id, item.chat.id, botId)) {
-      if (!merged.has(sibling.message_id) && `${sibling.from?.id}` !== `${botId}`) {
-        merged.set(sibling.message_id, sibling);
+      if (merged.has(sibling.message_id) || `${sibling.from?.id}` === `${botId}`) {
+        continue;
       }
+      if (!extractImageFileID(sibling) && !sibling.text && !sibling.caption) {
+        continue;
+      }
+      merged.set(sibling.message_id, sibling);
     }
   }
   return [...merged.values()].sort((a, b) => a.message_id - b.message_id);
@@ -3785,7 +3789,6 @@ async function extractUserMessage(message, context, albumMessages = null) {
     const thread = collectReplyThread(referencedMessage).filter((item) => !item.from?.is_bot && `${item.from?.id}` !== botIdStr);
     const expanded = expandThreadWithAlbums(thread, context.SHARE_CONTEXT.botId);
     if (expanded.length >= 2) {
-      const orderedImages = [];
       if (ENV.EXTRA_MESSAGE_MEDIA_COMPATIBLE.includes("image")) {
         const candidates = [];
         appendReferencedImageFileIds(referencedMessage, candidates, context.SHARE_CONTEXT.botId);
@@ -3796,7 +3799,6 @@ async function extractUserMessage(message, context, albumMessages = null) {
             continue;
           if (referencedCount++ >= MAX_THREAD_IMAGES)
             break;
-          orderedImages.push(id);
           imageFileIds.push(id);
         }
       }
@@ -3806,7 +3808,7 @@ async function extractUserMessage(message, context, albumMessages = null) {
         quoteInThread ||= !!selected;
         const content = selected || item.text || item.caption || "";
         const fileId = extractImageFileID(item);
-        const imageTag = fileId ? imagePlaceholder(orderedImages.indexOf(fileId)) : "";
+        const imageTag = fileId ? imagePlaceholder(imageFileIds.indexOf(fileId)) : "";
         const body = content ? imageTag ? `${content} ${imageTag}` : content : imageTag || "[不支持的内容]";
         lines.push(`${threadDisplayName(item)}${selected ? "（引用原文）" : ""}: ${body}`);
       }
