@@ -263,6 +263,22 @@ function expandThreadWithAlbums(thread: Telegram.Message[], botId: number): Tele
 // 只能依靠收到相册时记录的缓存补齐; 缓存未命中(如 bot 重启后引用旧相册)退化为只带选中的那张。
 function appendReferencedImageFileIds(referencedMessage: Telegram.Message, imageFileIds: string[], botId: number): void {
     let fileIds: string[] | null = referencedMessage.media_group_id ? getMediaGroupImageFileIds(referencedMessage.media_group_id, referencedMessage.chat.id, botId) : null;
+    // 相册组里混进来的 bot 自己发的图不能发给模型: 讨论串正文已经把 bot 发言
+    // 过滤掉了, 图却照发的话, 模型会收到一张没有任何文字对应的图。
+    if (fileIds && fileIds.length > 0 && referencedMessage.media_group_id) {
+        const own = new Set<string>();
+        for (const sibling of getMediaGroupMessages(referencedMessage.media_group_id, referencedMessage.chat.id, botId)) {
+            if (`${sibling.from?.id}` === `${botId}`) {
+                const id = extractImageFileID(sibling);
+                if (id) {
+                    own.add(id);
+                }
+            }
+        }
+        if (own.size > 0) {
+            fileIds = fileIds.filter(id => !own.has(id));
+        }
+    }
     if (!fileIds || fileIds.length === 0) {
         const single = extractImageFileID(referencedMessage);
         fileIds = single ? [single] : [];

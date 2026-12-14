@@ -297,6 +297,87 @@ describe('两块相册缓存必须同步淘汰', () => {
     });
 });
 
+describe('bot 自己的相册不进人类讨论串', () => {
+    it('相册里混了 bot 发的图时, 讨论串只留人类发言', async () => {
+        clearReplyThreadCacheForTest();
+        ENV.REPLY_THREAD_CONTEXT = true;
+        const context = createContext();
+        Object.assign(context.SHARE_CONTEXT, { chatHistoryKey: 'history:botmix', chatType: 'private' });
+        const chat = { id: 111, type: 'private' } as const;
+        const user = { id: 111, is_bot: false, first_name: 'u' };
+        const bot = { id: 42, is_bot: true, first_name: '助手' };
+        const root = { message_id: 9, date: 1, chat, from: user, text: '看看' } as any;
+        const mine = { message_id: 10, date: 2, media_group_id: 'bm', chat, from: user, photo: [{ file_id: 'm1', file_unique_id: 'm1', width: 1, height: 1 }], reply_to_message: root } as any;
+        // bot 在同一相册组里发了一张(理论上少见, 但要保证不被补进讨论串)
+        const bots = { message_id: 11, date: 3, media_group_id: 'bm', chat, from: bot, photo: [{ file_id: 'b1', file_unique_id: 'b1', width: 1, height: 1 }] } as any;
+        recordChatMessage(root);
+        recordChatMessage(mine);
+        recordChatMessage(bots);
+        recordMediaGroupImages('bm', ['m1', 'b1'], chat.id, 42);
+        recordMediaGroupMessage(mine, 42);
+        recordMediaGroupMessage(bots, 42);
+
+        const { params } = await extractUserMessage({
+            message_id: 20,
+            date: 4,
+            chat,
+            from: user,
+            text: '这图有问题吗',
+            reply_to_message: mine,
+        } as any, context);
+
+        const text = textOf(params);
+        process.stdout.write(`
+[bot混入相册]
+${text}
+`);
+        // bot 那条不应出现在讨论串正文里
+        expect(text).not.toContain('助手:');
+        // bot 那张图也不能发给模型: 否则模型收到一张没有任何文字对应的图
+        const imgs = (params.content as any[]).filter(i => i.type === 'image').map(i => String(i.image).split('/').at(-1));
+        expect(imgs).toEqual(['m1.jpg']);
+    });
+});
+
+describe('quote 与相册补齐的交互', () => {
+    it('引用相册中一张的片段文字时, 选中内容不能丢', async () => {
+        clearReplyThreadCacheForTest();
+        ENV.REPLY_THREAD_CONTEXT = true;
+        const context = createContext();
+        Object.assign(context.SHARE_CONTEXT, { chatHistoryKey: 'history:q', chatType: 'private' });
+        const chat = { id: 111, type: 'private' } as const;
+        const user = { id: 111, is_bot: false, first_name: 'u' };
+        const root = { message_id: 9, date: 1, chat, from: user, text: '我拍了几张' } as any;
+        // 被引用的相册条目带 caption, 用户只选中了其中一段
+        const a = { message_id: 10, date: 2, media_group_id: 'qg', chat, from: user, caption: '第一张主板特写，电容有点鼓', photo: [{ file_id: 'q1', file_unique_id: 'q1', width: 1, height: 1 }], reply_to_message: root } as any;
+        const b = { message_id: 11, date: 3, media_group_id: 'qg', chat, from: user, photo: [{ file_id: 'q2', file_unique_id: 'q2', width: 1, height: 1 }] } as any;
+        recordChatMessage(root);
+        recordChatMessage(a);
+        recordChatMessage(b);
+        recordMediaGroupImages('qg', ['q1', 'q2'], chat.id, 42);
+        recordMediaGroupMessage(a, 42);
+        recordMediaGroupMessage(b, 42);
+
+        const { params } = await extractUserMessage({
+            message_id: 20,
+            date: 4,
+            chat,
+            from: user,
+            text: '这是电容鼓包吗',
+            reply_to_message: a,
+            quote: { text: '电容有点鼓', position: 8, is_manual: true },
+        } as any, context);
+
+        const text = textOf(params);
+        process.stdout.write(`
+[quote+相册]
+${text}
+`);
+        // 用户选中的片段必须出现在讨论串里
+        expect(text).toContain('电容有点鼓');
+    });
+});
+
 describe('混合相册(图片+视频)', () => {
     it('视频成员不塞进讨论串正文, 只保留能展示的内容', async () => {
         clearReplyThreadCacheForTest();
