@@ -45,6 +45,17 @@ const SYSTEM_COMMANDS: CommandHandler[] = [
 ];
 
 /**
+ * Telegram BotCommand.command 的硬约束(官方文档):
+ *   1-32 字符, 只能包含小写英文字母、数字和下划线; 不能带前导 '/'。
+ * 违反时 setMyCommands 整个请求被拒 —— 是所有菜单都注册不上, 不是只跳过那一条。
+ * 返回 null 表示该命令无法注册到菜单(如中文别名、点号命令)。
+ */
+export function toTelegramCommandName(command: string): string | null {
+    const name = command.replace(/^[/.]/, '');
+    return /^[a-z0-9_]{1,32}$/.test(name) ? name : null;
+}
+
+/**
  * 本 bot 已知的全部命令名(含系统/自定义/插件命令), 用于群聊命令拦截判断。
  * 动态汇总自三个来源, 增删命令时自动同步, 无需手动维护。
  */
@@ -275,9 +286,10 @@ export function commandsBindScope(): Record<string, Telegram.SetMyCommandsParams
                     scopeCommandMap[scope] = [];
                 }
                 const desc = ENV.I18N.command.help[cmd.command.substring(1)] || '';
-                if (desc) {
+                const name = toTelegramCommandName(cmd.command);
+                if (desc && name) {
                     scopeCommandMap[scope].push({
-                        command: cmd.command,
+                        command: name,
                         description: desc,
                     });
                 }
@@ -292,11 +304,15 @@ export function commandsBindScope(): Record<string, Telegram.SetMyCommandsParams
                     if (scope !== 'all_private_chats') {
                         continue;
                     }
+                    const name = toTelegramCommandName(cmd);
+                    if (!name) {
+                        continue;
+                    }
                     if (!scopeCommandMap[scope]) {
                         scopeCommandMap[scope] = [];
                     }
                     scopeCommandMap[scope].push({
-                        command: cmd,
+                        command: name,
                         description: config.description || '',
                     });
                 }
@@ -329,9 +345,10 @@ export function commandsForChatMember(): Telegram.BotCommand[] {
             continue;
         }
         const desc = ENV.I18N.command.help[cmd.command.substring(1)] || '';
-        if (desc) {
+        const name = toTelegramCommandName(cmd.command);
+        if (desc && name) {
             list.push({
-                command: cmd.command,
+                command: name,
                 description: desc,
             });
         }
@@ -342,9 +359,10 @@ export function commandsForChatMember(): Telegram.BotCommand[] {
             const scope = config.scope || [];
             if (scope.includes('all_private_chats')) {
                 const desc = config.description || '';
-                if (desc) {
+                const name = toTelegramCommandName(cmd);
+                if (desc && name) {
                     list.push({
-                        command: cmd,
+                        command: name,
                         description: desc,
                     });
                 }
