@@ -6,6 +6,7 @@ import type { FeedEntry } from './feed';
 import { getChatCompletionDeadlineMs, loadChatLLM } from '#/agent';
 import { ENV } from '#/config';
 import { extractImageURL } from '../chat';
+import { getMediaGroupImageFileIds } from '../chat/media-group';
 import { saveBotReplyGroup } from '../chat/replyGroup';
 import { parseCommand } from '../command/parse';
 import { MessageSender } from '../sender';
@@ -14,7 +15,12 @@ import { parseCompanionOutput } from './draw-parser';
 import { classifyEditIntent, wantsDrawing } from './edit-intent';
 import { feedKey, projectMessage, publicEntry, recentFeed, recordEntry, visibleEntries } from './feed';
 
-const persona = '你是群里的靠谱懂王兼轻松捧哏。技术、事实问题直说重点，不知道就说不知道。闲聊用一到三句话自然接梗，不用客服腔。';
+const persona = [
+    '你是群里的靠谱懂王兼轻松捧哏。',
+    '沟通遵循格赖斯语用准则：信息量恰到好处、内容有依据、紧扣问题、表达清晰简洁。',
+    '先给结论，再按重要性递减补充理由和细节；不铺垫、不重复、不说“这个问题很复杂”这类开场。',
+    '技术、事实问题直说重点，不知道就说不知道；闲聊用一到三句话自然接梗，不用客服腔。',
+].join('\n');
 export interface ActiveTurn {
     scene: string;
     isCurrent: () => boolean;
@@ -51,10 +57,23 @@ export async function generateReply(message: Message, context: WorkerContext, ac
     const history = recentFeed(key).filter(item => item.id !== current.id);
     const parent = message.reply_to_message;
     const chain: FeedEntry[] = [];
-    if (parent && feedKey(botId, parent) === key) {
+    // 同一群内的引用都算本话题上下文；reply_to_message 有时不带 message_thread_id，
+    // 直接用 feedKey 比较会因 0 与当前话题号不同而整条引用链丢失（图片也一起丢）。
+    if (parent && parent.chat?.id === message.chat.id) {
+        const threadedParent = parent.message_thread_id === undefined && message.message_thread_id !== undefined
+            ? { ...parent, message_thread_id: message.message_thread_id }
+            : parent;
         let item = history.find(entry => entry.id === parent.message_id || entry.albumIds.includes(parent.message_id));
-        if (!item && (!parent.from?.is_bot || parent.from.id === botId) && !parseCommand(parent.text || parent.caption || ''))
-            item = projectMessage(botId, parent, parent.from?.id === botId);
+        if (!item && (!threadedParent.from?.is_bot || threadedParent.from.id === botId) && !parseCommand(threadedParent.text || threadedParent.caption || ''))
+            item = projectMessage(botId, threadedParent, threadedParent.from?.id === botId);
+        // 被引用的是相册中的一张时，补上同组其它图片（Bot API 的 reply 只给单条消息）。
+        if (threadedParent.media_group_id) {
+            const albumFiles = getMediaGroupImageFileIds(threadedParent.media_group_id, threadedParent.chat.id, botId) ?? [];
+            if (albumFiles.length) {
+                const base = item ?? projectMessage(botId, threadedParent, threadedParent.from?.id === botId);
+                item = { ...base, files: [...new Set([...base.files, ...albumFiles])] };
+            }
+        }
         while (item && !chain.includes(item) && chain.length < 6) {
             chain.push(item);
             const id = item.replyTo;

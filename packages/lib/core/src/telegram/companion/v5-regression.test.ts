@@ -1,6 +1,6 @@
 import type { Message } from 'telegram-bot-api-types';
 import { ENV } from '#/config';
-import { clearMediaGroupCachesForTest } from '../chat/media-group';
+import { clearMediaGroupCachesForTest, recordMediaGroupImages } from '../chat/media-group';
 import { handleUpdate } from '../handler';
 import { classifyEditIntent } from './edit-intent';
 import { recentFeed } from './feed';
@@ -280,4 +280,30 @@ it('触发前缀单独发、引用群友消息时，把被引用内容作为当�
         from: { id: 99, is_bot: false, first_name: '厨师' }, text: 'ebpf的价值到底是啥？' } });
     expect(body).toContain('ebpf的价值到底是啥？');
     expect(body).not.toMatch(/"current":\{[^}]*"text":""/);
+});
+
+
+it('回复带图消息时读取引用图片，即使 reply_to_message 没有 message_thread_id', async () => {
+    let body = '';
+    const baseFetch = globalThis.fetch;
+    globalThis.fetch = async (input, init) => {
+        if (String(input).includes('completions')) body = String(init?.body);
+        return baseFetch(input, init);
+    };
+    await post(101, '.小助手 这个', { reply_to_message: { message_id: 100, date: 1, chat: group(),
+        from: { id: 99, is_bot: false, first_name: '厨师' }, photo } });
+    expect(body).toContain('"type":"image_url"');
+});
+
+it('回复相册中的一张图片时补齐同组全部图片', async () => {
+    let body = '';
+    recordMediaGroupImages('v5-reply-album', ['img-a', 'img-b'], chatId, 42);
+    const baseFetch = globalThis.fetch;
+    globalThis.fetch = async (input, init) => {
+        if (String(input).includes('completions')) body = String(init?.body);
+        return baseFetch(input, init);
+    };
+    await post(102, '.小助手 这个', { reply_to_message: { message_id: 101, date: 1, chat: group(),
+        media_group_id: 'v5-reply-album', from: { id: 99, is_bot: false, first_name: '厨师' }, photo } });
+    expect((body.match(/"type":"image_url"/g) ?? []).length).toBeGreaterThanOrEqual(2);
 });
