@@ -1,3 +1,4 @@
+# stable master build (不使用群友模式)
 FROM node:20-slim AS build
 
 ENV PNPM_HOME="/pnpm"
