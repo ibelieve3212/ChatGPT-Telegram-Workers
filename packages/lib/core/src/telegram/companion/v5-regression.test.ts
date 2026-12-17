@@ -268,3 +268,16 @@ it('静音跨话题生效，解禁后只有新消息进入 Gate', async () => {
     expect(gate).toHaveBeenCalledTimes(1);
     expect(gate.mock.calls[0][2]).toEqual([4]);
 });
+
+it('触发前缀单独发、引用群友消息时，把被引用内容作为当前问题', async () => {
+    let body = '';
+    const baseFetch = globalThis.fetch;
+    globalThis.fetch = async (input, init) => {
+        if (String(input).includes('completions')) body = String(init?.body);
+        return baseFetch(input, init);
+    };
+    await post(101, '.小助手', { reply_to_message: { message_id: 100, date: 1, chat: group(), message_thread_id: 7,
+        from: { id: 99, is_bot: false, first_name: '厨师' }, text: 'ebpf的价值到底是啥？' } });
+    expect(body).toContain('ebpf的价值到底是啥？');
+    expect(body).not.toMatch(/"current":\{[^}]*"text":""/);
+});

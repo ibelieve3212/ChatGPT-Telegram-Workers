@@ -39,7 +39,11 @@ export async function sendReply(body: string, message: Message, context: WorkerC
 export async function generateReply(message: Message, context: WorkerContext, active?: ActiveTurn, chatOnly = false): Promise<Response | null> {
     const { botId } = context.SHARE_CONTEXT;
     const key = feedKey(botId, message);
-    const input = (message.text || message.caption || '').trim();
+    const rawInput = (message.text || message.caption || '').trim();
+    // 群聊用「.小助手」或 @bot 单独触发一条引用回复时，正文会被剥成空串；
+    // 此时用户要问的内容就是被引用的那条消息，不能把空文本交给模型。
+    const quoted = (message.reply_to_message?.text || message.reply_to_message?.caption || '').trim();
+    const input = rawInput || quoted;
     const agent = loadChatLLM(context.USER_CONFIG);
     if (!agent) return null;
     const current = projectMessage(botId, message, false, context.albumMessages);
