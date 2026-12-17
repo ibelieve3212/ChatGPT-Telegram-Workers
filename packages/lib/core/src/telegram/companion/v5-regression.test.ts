@@ -21,10 +21,10 @@ const group = () => ({ id: chatId, type: 'supergroup' as const, title: 'offline'
 const photo = [{ file_id: 'test-image', file_unique_id: 'test-id', width: 1, height: 1 }];
 
 async function post(id: number, text: string, extra: Partial<Message> = {}) {
-    const message: Message = { chat: group(), message_id: id, date: Math.floor(Date.now() / 1000),
-        text, from: user, is_topic_message: true, message_thread_id: 7, ...extra };
+    const message: Message = { chat: group(), message_id: id, date: Math.floor(Date.now() / 1000), text, from: user, is_topic_message: true, message_thread_id: 7, ...extra };
     const response = await handleUpdate(token, { update_id: ++updateId, message });
-    if (response && !response.ok) throw new Error(await response.text());
+    if (response && !response.ok)
+        throw new Error(await response.text());
     return response;
 }
 
@@ -40,25 +40,38 @@ beforeEach(() => {
             put: async (key: string, value: string) => { kv.set(key, value); },
             delete: async (key: string) => { kv.delete(key); },
         },
-        TELEGRAM_AVAILABLE_TOKENS: token, TELEGRAM_BOT_NAME: 'mybot', ADMIN_USER_IDS: '10',
-        CHAT_GROUP_WHITE_LIST: String(chatId), GROUP_COMPANION_CHATS: String(chatId),
-        GROUP_CHAT_BOT_ENABLE: true, GROUP_COMPANION_ENABLE: true, SAFE_MODE: true,
-        GROUP_PROACTIVE_ENABLE: true, IS_POLLING_MODE: true, GROUP_PROACTIVE_DRY_RUN: false,
-        GROUP_PROACTIVE_DEBOUNCE_MS: 5000, GROUP_AUTO_IMAGE_UNMENTIONED_ENABLE: true,
-        IMAGE_EDIT_ON_REPLY: true, GROUP_AUTO_IMAGE_ENABLE: true, OPENAI_API_KEY: 'offline',
-        IMAGE_API_KEY: 'offline', IMAGE_API_BASE: 'https://offline.invalid/v1',
+        TELEGRAM_AVAILABLE_TOKENS: token,
+        TELEGRAM_BOT_NAME: 'mybot',
+        ADMIN_USER_IDS: '10',
+        CHAT_GROUP_WHITE_LIST: String(chatId),
+        GROUP_COMPANION_CHATS: String(chatId),
+        GROUP_CHAT_BOT_ENABLE: true,
+        GROUP_COMPANION_ENABLE: true,
+        SAFE_MODE: true,
+        GROUP_PROACTIVE_ENABLE: true,
+        IS_POLLING_MODE: true,
+        GROUP_PROACTIVE_DRY_RUN: false,
+        GROUP_PROACTIVE_DEBOUNCE_MS: 5000,
+        GROUP_AUTO_IMAGE_UNMENTIONED_ENABLE: true,
+        IMAGE_EDIT_ON_REPLY: true,
+        GROUP_AUTO_IMAGE_ENABLE: true,
+        OPENAI_API_KEY: 'offline',
+        IMAGE_API_KEY: 'offline',
+        IMAGE_API_BASE: 'https://offline.invalid/v1',
     });
     globalThis.fetch = async (input, init) => {
         const url = String(input);
-        if (url.includes('/file/bot')) return new Response(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aB8AAAAASUVORK5CYII=', 'base64'));
+        if (url.includes('/file/bot'))
+            return new Response(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aB8AAAAASUVORK5CYII=', 'base64'));
         const method = url.split('/').at(-1)!;
         calls.push(method);
-        if (method === 'getFile') return Response.json({ ok: true, result: { file_path: 'offline.png' } });
-        if (method === 'completions') return Response.json({ choices: [{ message: { role: 'assistant', content: '普通聊天' }, finish_reason: 'stop' }] });
+        if (method === 'getFile')
+            return Response.json({ ok: true, result: { file_path: 'offline.png' } });
+        if (method === 'completions')
+            return Response.json({ choices: [{ message: { role: 'assistant', content: '普通聊天' }, finish_reason: 'stop' }] });
         if (method === 'sendMessage') {
             const body = JSON.parse(String(init?.body));
-            return Response.json({ ok: true, result: { message_id: 9000 + updateId, chat: group(),
-                message_thread_id: body.message_thread_id, date: Math.floor(Date.now() / 1000), text: body.text } });
+            return Response.json({ ok: true, result: { message_id: 9000 + updateId, chat: group(), message_thread_id: body.message_thread_id, date: Math.floor(Date.now() / 1000), text: body.text } });
         }
         throw new Error(`Unexpected offline request ${method}`);
     };
@@ -71,11 +84,10 @@ afterEach(() => {
     jest.useRealTimers();
 });
 
-it.each(['换成黑白不如原图自然', '去掉背景没必要', '加个水印有啥用', '去掉水印收费不'])('只聊天，零改图、零配额：%s', async text => {
+it.each(['换成黑白不如原图自然', '去掉背景没必要', '加个水印有啥用', '去掉水印收费不'])('只聊天，零改图、零配额：%s', async (text) => {
     ENV.GROUP_PROACTIVE_ENABLE = false;
     await ENV.DATABASE.put(`generated-image:${chatKey()}:100`, '1');
-    await post(101, text, { reply_to_message: { message_id: 100, date: 1, chat: group(), message_thread_id: 7,
-        from: { id: 42, first_name: 'mybot', is_bot: true }, photo } });
+    await post(101, text, { reply_to_message: { message_id: 100, date: 1, chat: group(), message_thread_id: 7, from: { id: 42, first_name: 'mybot', is_bot: true }, photo } });
     expect(calls).toEqual(['getFile', 'completions', 'sendMessage']);
     expect(await ENV.DATABASE.get(`companion:image-budget:${chatKey()}`)).toBeNull();
 });
@@ -127,8 +139,7 @@ it('无参数 .闭嘴 取消待发任务，永久静音不随群状态更新而�
     const confirmation = await post(2, '.闭嘴  ', { from: admin });
     expect((await confirmation!.json()).result.text).toContain('永久');
     // A direct reply still works and resets the cooldown in the same persisted state.
-    await post(3, '你好', { reply_to_message: { chat: group(), message_id: 100, message_thread_id: 7,
-        date: 1, from: { id: 42, first_name: 'mybot', is_bot: true }, text: '你好' } });
+    await post(3, '你好', { reply_to_message: { chat: group(), message_id: 100, message_thread_id: 7, date: 1, from: { id: 42, first_name: 'mybot', is_bot: true }, text: '你好' } });
     expect(calls).toContain('completions');
     const stateWrites = writes.mock.calls.filter(([key]) => key === `companion:state:${chatKey()}`);
     expect(stateWrites).toHaveLength(2);
@@ -202,10 +213,14 @@ it('状态面板展示本群滚动用量、实际配置上限、冷却和限额�
     const now = Date.now();
     await ENV.DATABASE.put(`companion:state:${chatKey()}`, JSON.stringify({ mutedUntil: 0, sentAt: [now - 171_000], unanswered: 1 }));
     await ENV.DATABASE.put(`companion:gate-budget:${chatKey()}`, JSON.stringify([
-        { at: now, tokens: 12000 }, { at: now - 7200_000, tokens: 345 }, { at: now - 90000_000, tokens: 100 },
+        { at: now, tokens: 12000 },
+        { at: now - 7200_000, tokens: 345 },
+        { at: now - 90000_000, tokens: 100 },
     ]));
     await ENV.DATABASE.put(`companion:image-budget:${chatKey()}`, JSON.stringify([
-        { createdAt: now, status: 'committed' }, { createdAt: now - 7200_000, status: 'reserved' }, { createdAt: now, status: 'released' },
+        { createdAt: now, status: 'committed' },
+        { createdAt: now - 7200_000, status: 'reserved' },
+        { createdAt: now, status: 'released' },
     ]));
     const previous = ENV.GROUP_PROACTIVE_GATE_MAX_PER_HOUR;
     try {
@@ -239,8 +254,7 @@ async function expectNoReplay(thread: number, oldId: number) {
 }
 
 it('相册收集期间静音再解禁，旧相册仅入流', async () => {
-    const album = [1, 2].map(id => post(id, '', { media_group_id: 'v5-album', photo, text: undefined,
-        caption: id === 1 ? '谁能画只猫？' : undefined }));
+    const album = [1, 2].map(id => post(id, '', { media_group_id: 'v5-album', photo, text: undefined, caption: id === 1 ? '谁能画只猫？' : undefined }));
     await jest.advanceTimersByTimeAsync(100);
     await post(3, '.闭嘴 5', { from: admin });
     expect((await companionStatus(chatKey())).muted_until).toBeTruthy();
@@ -273,25 +287,24 @@ it('触发前缀单独发、引用群友消息时，把被引用内容作为当�
     let body = '';
     const baseFetch = globalThis.fetch;
     globalThis.fetch = async (input, init) => {
-        if (String(input).includes('completions')) body = String(init?.body);
+        if (String(input).includes('completions'))
+            body = String(init?.body);
         return baseFetch(input, init);
     };
-    await post(101, '.小助手', { reply_to_message: { message_id: 100, date: 1, chat: group(), message_thread_id: 7,
-        from: { id: 99, is_bot: false, first_name: '厨师' }, text: 'ebpf的价值到底是啥？' } });
+    await post(101, '.小助手', { reply_to_message: { message_id: 100, date: 1, chat: group(), message_thread_id: 7, from: { id: 99, is_bot: false, first_name: '厨师' }, text: 'ebpf的价值到底是啥？' } });
     expect(body).toContain('ebpf的价值到底是啥？');
     expect(body).not.toMatch(/"current":\{[^}]*"text":""/);
 });
-
 
 it('回复带图消息时读取引用图片，即使 reply_to_message 没有 message_thread_id', async () => {
     let body = '';
     const baseFetch = globalThis.fetch;
     globalThis.fetch = async (input, init) => {
-        if (String(input).includes('completions')) body = String(init?.body);
+        if (String(input).includes('completions'))
+            body = String(init?.body);
         return baseFetch(input, init);
     };
-    await post(101, '.小助手 这个', { reply_to_message: { message_id: 100, date: 1, chat: group(),
-        from: { id: 99, is_bot: false, first_name: '厨师' }, photo } });
+    await post(101, '.小助手 这个', { reply_to_message: { message_id: 100, date: 1, chat: group(), from: { id: 99, is_bot: false, first_name: '厨师' }, photo } });
     expect(body).toContain('"type":"image_url"');
 });
 
@@ -300,10 +313,10 @@ it('回复相册中的一张图片时补齐同组全部图片', async () => {
     recordMediaGroupImages('v5-reply-album', ['img-a', 'img-b'], chatId, 42);
     const baseFetch = globalThis.fetch;
     globalThis.fetch = async (input, init) => {
-        if (String(input).includes('completions')) body = String(init?.body);
+        if (String(input).includes('completions'))
+            body = String(init?.body);
         return baseFetch(input, init);
     };
-    await post(102, '.小助手 这个', { reply_to_message: { message_id: 101, date: 1, chat: group(),
-        media_group_id: 'v5-reply-album', from: { id: 99, is_bot: false, first_name: '厨师' }, photo } });
+    await post(102, '.小助手 这个', { reply_to_message: { message_id: 101, date: 1, chat: group(), media_group_id: 'v5-reply-album', from: { id: 99, is_bot: false, first_name: '厨师' }, photo } });
     expect((body.match(/"type":"image_url"/g) ?? []).length).toBeGreaterThanOrEqual(2);
 });
