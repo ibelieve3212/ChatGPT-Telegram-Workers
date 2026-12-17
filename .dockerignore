@@ -12,6 +12,11 @@ scripts
 wrangler.toml
 wrangler-example.toml
 config.json
+data
+update_plan
+backup-before-sqlite-*
+*.sqlite
+*.sqlite-*
 LICENSE
 README.md
 README_CN.md

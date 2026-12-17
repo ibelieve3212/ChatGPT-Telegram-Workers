@@ -1,0 +1,20 @@
+v20.20.2
+12.29.0
+10.8.2
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages are copied from the content-addressable store to the virtual store.
+  Content-addressable store is at: D:\Apps\Scoop\apps\pnpm\current\store\v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 409, reused 409, downloaded 0, added 394
+Progress: resolved 659, reused 659, downloaded 0, added 643
+Progress: resolved 856, reused 856, downloaded 0, added 840
+Progress: resolved 889, reused 889, downloaded 0, added 889, done
+Packages: +889 (100% reused)
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+✓ Lockfile passes supply-chain policies
+✓ 7 dependencies were built: esbuild@0.25.11, esbuild@0.25.12, esbuild@0.27.0 and 4 more
+· Lockfile is up to date, resolution step is skipped
+
+Done in 6.3s using pnpm v12.29.0
+3.44.2

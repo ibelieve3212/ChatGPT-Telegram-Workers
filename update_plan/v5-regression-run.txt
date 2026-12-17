@@ -1,0 +1,17 @@
+(node:19824) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/telegram/companion/v5-regression.test.ts
+  √ 只聊天，零改图、零配额：换成黑白不如原图自然 (16 ms)
+  √ 只聊天，零改图、零配额：去掉背景没必要 (2 ms)
+  √ 只聊天，零改图、零配额：加个水印有啥用 (2 ms)
+  √ 只聊天，零改图、零配额：去掉水印收费不 (2 ms)
+  √ 明确指令仍可编辑，模糊修改先追问 (3 ms)
+  √ 相册收集期间静音再解禁，旧相册仅入流 (20 ms)
+  √ 静音期收到求图，防抖结束前解禁也不补发 (2 ms)
+  √ 静音跨话题生效，解禁后只有新消息进入 Gate (3 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       8 passed, 8 total
+Snapshots:   0 total
+Time:        1.938 s
+Ran all test suites within paths "src/telegram/companion/v5-regression.test.ts".

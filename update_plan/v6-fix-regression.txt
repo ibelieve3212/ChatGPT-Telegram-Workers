@@ -1,0 +1,40 @@
+(node:2400) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/telegram/companion/acceptance.check.test.ts
+  √ S2: 明确改图只提交一次并带底图：再加副墨镜 (12 ms)
+  √ S2: 明确改图只提交一次并带底图：再加一副黑色墨镜 (1 ms)
+  √ S2: 明确改图只提交一次并带底图：把背景换成蓝色 (2 ms)
+  √ S2: 明确改图只提交一次并带底图：去掉右下角的水印 (1 ms)
+  √ S2: 明确改图只提交一次并带底图：把右下角的水印去掉 (1 ms)
+  √ S2: 明确改图只提交一次并带底图：请把左上角的标志移除吧 (1 ms)
+  √ S2: 否定要求不改图、不发图、不预占：别加水印 (3 ms)
+  √ S2: 否定要求不改图、不发图、不预占：把原图发我，别加水印 (1 ms)
+  √ S2: 否定要求不改图、不发图、不预占：把背景保留，别换成蓝色 (1 ms)
+  √ S2: 否定要求不改图、不发图、不预占：把照片发我就行，别加滤镜 (1 ms)
+  √ S2: 否定要求不改图、不发图、不预占：把原图发我,请勿加上水印 (1 ms)
+  √ S2: 否定要求不改图、不发图、不预占：把背景保留；别换成蓝色 (1 ms)
+  √ S2: 否定要求不改图、不发图、不预占：把原图发我
+别加滤镜 (1 ms)
+  √ S2: 否定要求不改图、不发图、不预占：把背景别换成蓝色 (1 ms)
+  √ S2: 否定要求不改图、不发图、不预占：把右下角的水印别去掉
+  √ S2: 否定要求不改图、不发图、不预占：请把原图发我就行别加水印
+  √ S2: 回复 bot 生成图 "哈哈哈" -> 0 模型调用 (1 ms)
+  √ S2: 回复 bot 生成图 "这张用的什么模型?" -> 普通聊天, 不落回旧 ImageEditHandler (1 ms)
+  √ S2: 回复生成图的提问或评价只聊天：加了什么滤镜？ (1 ms)
+  √ S2: 回复生成图的提问或评价只聊天：加了滤镜之后更有感觉了 (1 ms)
+  √ S2: 回复生成图的提问或评价只聊天：修改后的效果真棒！
+  √ S2: 回复生成图的提问或评价只聊天：加的是哪种滤镜？ (1 ms)
+  √ S2: 修改要求不完整时先追问：改一下
+  √ S2: 修改要求不完整时先追问：把背景换成 (1 ms)
+  √ S2: 修改要求不完整时先追问：去掉 (1 ms)
+  ○ skipped S1: @bot 被点名 -> 群友被动回答, 不发占位, 回写群聊流
+  ○ skipped S1: 命令正文不入流, 普通消息入流
+  ○ skipped S3: 外号唤醒剥离开头别名后按被动回答
+  ○ skipped 回归: 未启用群友模式的群仍走旧 ChatHandler
+  ○ skipped 回归: 私聊零影响
+  ○ skipped 回归: /img 命令在群友群仍由 ImgCommandHandler 处理
+
+Test Suites: 1 passed, 1 total
+Tests:       6 skipped, 25 passed, 31 total
+Snapshots:   0 total
+Time:        1.808 s

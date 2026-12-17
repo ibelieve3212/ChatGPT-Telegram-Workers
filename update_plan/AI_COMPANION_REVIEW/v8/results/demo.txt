@@ -1,0 +1,31 @@
+before alias: calls=0 sends=0
+mock LLM stream=false
+{"recent":[{"id":1,"author":"阿明","text":"周五下午聚餐"}],"replyChain":[],"current":{"id":4,"author":"阿明","text":"刚才聊什么？"}}
+mock Telegram thread=7 text=大家在聊周五下午的聚餐。
+after alias: calls=1 sends=1
+topic 7:
+{"id":1,"author":"阿明","text":"周五下午聚餐"}
+{"id":4,"author":"阿明","text":"刚才聊什么？"}
+{"id":101,"author":"我","text":"大家在聊周五下午的聚餐。","self":true}
+topic 8:
+{"id":2,"author":"阿明","text":"另一个话题"}
+mock LLM stream=false
+{"recent":[{"id":1,"author":"阿明","text":"周五下午聚餐"},{"id":4,"author":"阿明","text":"刚才聊什么？"},{"id":101,"author":"我","text":"大家在聊周五下午的聚餐。","self":true}],"replyChain":[],"current":{"id":5,"author":"阿明","text":"画一只猫"}}
+mock generations: 一只猫
+mock Telegram thread=7 text=想怎么改？比如加副墨镜，或者换成水彩风。
+mock edits: 再加副墨镜
+image states: [ 'committed', 'committed' ]
+last slot: [ true, false ]
+unmentioned/meme: true false
+[companion] {
+  candidates: 4,
+  gate_calls: 1,
+  tokens: 123,
+  scene: 'question_unanswered',
+  score: 96,
+  dry_run: true
+}
+shadow: gates=1 tokens=123 main=0 sends=0 images=0
+mock Telegram thread=7 text=已闭嘴 5 分钟，直到 2026/12/17 09:00:52
+mock Telegram thread=7 text=已解除静音。
+offline demo passed

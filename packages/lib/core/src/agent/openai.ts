@@ -102,6 +102,13 @@ export class OpenAI implements ChatAgent {
         const body = {
             ...(context.OPENAI_API_EXTRA_PARAMS || {}),
             model: context.OPENAI_CHAT_MODEL,
+            ...(params.nativeDraw ? {
+                tools: [{ type: 'function', function: { name: 'draw', description: '按明确要求画图；编辑时必须引用可见图片消息ID', parameters: {
+                    type: 'object', required: ['prompt'], additionalProperties: false,
+                    properties: { prompt: { type: 'string' }, refs: { type: 'array', minItems: 1, maxItems: 4, items: { type: 'integer', minimum: 1 } } },
+                } } }],
+                parallel_tool_calls: false,
+            } : {}),
             stream: onStream != null,
             messages: renderedMessages,
         };
@@ -109,9 +116,28 @@ export class OpenAI implements ChatAgent {
             deadlineMs,
             firstContentTimeoutMs,
             idleTimeoutMs: getStreamIdleTimeoutMs(),
-            retry: !hasImage,
+            retry: params.retry ?? !hasImage,
         };
-        const text = await requestChatCompletions(url, header, body, onStream, null, requestOptions);
+        const options = params.nativeDraw || params.onUsage ? {
+            fullContentExtractor(data: any): string {
+                const tokens = data.usage?.total_tokens;
+                if (Number.isSafeInteger(tokens) && tokens > 0) params.onUsage?.(tokens);
+                const choice = data.choices?.[0];
+                const content = choice?.message?.content || '';
+                if (!params.nativeDraw || choice?.finish_reason !== 'tool_calls') return content;
+                const calls = choice.message?.tool_calls;
+                if (calls?.length !== 1 || calls[0].function?.name !== 'draw') return '[SKIP]';
+                const { prompt, refs } = JSON.parse(calls[0].function.arguments);
+                if (typeof prompt !== 'string' || (refs !== undefined && (!Array.isArray(refs) || !refs.every(Number.isSafeInteger)))) return '[SKIP]';
+                const attr = refs ? ` refs="${refs.join(',')}"` : '';
+                return `${content ? `${content}\n` : ''}<draw${attr}>${prompt}</draw>`;
+            },
+            finishReasonExtractor(data: any) {
+                const reason = data.choices?.[0]?.finish_reason;
+                return params.nativeDraw && reason === 'tool_calls' ? 'stop' : reason;
+            },
+        } : null;
+        const text = await requestChatCompletions(url, header, body, onStream, options, requestOptions);
         return convertStringToResponseMessages(text);
     };
 }
@@ -124,7 +150,7 @@ export class Dalle implements ImageAgent {
     readonly model: AgentModel = ctx => ctx.IMAGE_MODEL;
     readonly modelList: AgentModelList = ctx => loadOpenAIModelList(ctx.IMAGE_MODELS_LIST, ctx.IMAGE_API_BASE!, bearerHeader(ctx.IMAGE_API_KEY!));
 
-    readonly request: ImageAgentRequest = async (prompt: string, context: AgentUserConfig, inputImage?: Blob | Blob[]): Promise<string | Blob> => {
+    readonly request: ImageAgentRequest = async (prompt: string, context: AgentUserConfig, inputImage?: Blob | Blob[], onSubmit?: () => void): Promise<string | Blob> => {
         const baseUrl = context.IMAGE_API_BASE!.replace(/\/+$/, '');
         const header = bearerHeader(context.IMAGE_API_KEY!);
         let url: string;
@@ -168,6 +194,7 @@ export class Dalle implements ImageAgent {
         let response: Response;
         let responseText: string;
         try {
+            onSubmit?.();
             response = await fetch(url, { method: 'POST', headers: header, body, signal: controller.signal });
             responseText = await response.text();
         } catch (e) {

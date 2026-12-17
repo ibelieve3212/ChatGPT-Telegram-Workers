@@ -11,6 +11,8 @@ import { chatWithMessage, downloadImageBlob, extractEditImageFileID, extractUser
 import { recordGeneratedImage } from '../chat/generated-images';
 import { collectMediaGroup, getMediaGroupImageFileIds } from '../chat/media-group';
 import { listBotReplyGroups, removeBotReplyMessages } from '../chat/replyGroup';
+import { companionEnabled } from '../companion/access';
+import { withImageBudget } from '../companion/budget';
 import { MessageSender } from '../sender';
 import { loadChatRoleWithContext } from './auth';
 
@@ -100,33 +102,35 @@ export class ImgCommandHandler implements CommandHandler {
             if (!imageAgent) {
                 return sender.sendPlainText('ERROR: No available image model');
             }
-            // 底图只取命令自带的相册或单图、直接回复的图；没有底图才走文生图。
+            // 仅取命令自带的单图、相册、直接回复的图；无底图才走文生图。
             const { fileIds, dynamicMedia } = await collectEditImageSource(message, context);
-            // 动态表情包/动图无法解码成静态图: 诚实提示, 不默默当成文生图
             if (dynamicMedia && fileIds.length === 0) {
                 return sender.sendPlainText('ERROR: 动态表情包/动图暂不支持直接修改，请截图或转为静态图片后再试');
             }
-            // 单张底图失败不应让整次生图失败: 相册 16 张里坏一张就全盘报错,
-            // 用户明明还有好图可用。逐张兜住, 只保留成功的。
-            const downloaded = await Promise.all(fileIds.map(async (fileId) => {
-                try {
-                    return await downloadImageBlob(fileId, context);
-                } catch (e) {
-                    console.error(`[img] 底图下载失败, 跳过: ${fileId}`, e);
-                    return null;
+            const generate = async (submitted?: () => void): Promise<string | Blob> => {
+                // 显式命令保留部分底图失败时使用其余图片的语义。
+                const downloaded = await Promise.all(fileIds.map(async (fileId) => {
+                    try {
+                        return await downloadImageBlob(fileId, context);
+                    } catch (e) {
+                        console.error(`[img] 底图下载失败, 跳过: ${fileId}`, e);
+                        return null;
+                    }
+                }));
+                const blobs = downloaded.filter((blob): blob is Blob => blob !== null);
+                if (fileIds.length > 0 && blobs.length === 0) {
+                    throw new Error('底图下载失败, 请重试或换一张图');
                 }
-            }));
-            const blobs = downloaded.filter((blob): blob is Blob => blob !== null);
-            // 有底图却全部下载失败: 明确报错, 不退化成文生图(那会画出一张完全无关的图)
-            if (fileIds.length > 0 && blobs.length === 0) {
-                throw new Error('底图下载失败, 请重试或换一张图');
-            }
-            if (blobs.length < fileIds.length) {
-                debugLog('[diag] 部分底图下载失败:', { requested: fileIds.length, got: blobs.length });
-            }
-            const inputImage = blobs.length === 0 ? undefined : blobs.length === 1 ? blobs[0] : blobs;
-            debugLog('[diag] 生图底图:', { count: blobs.length, dynamicMedia });
-            const result = await imageAgent.request(subcommand, context.USER_CONFIG, inputImage);
+                if (blobs.length < fileIds.length) {
+                    debugLog('[diag] 部分底图下载失败:', { requested: fileIds.length, got: blobs.length });
+                }
+                const inputImage = blobs.length > 1 ? blobs : blobs[0];
+                debugLog('[diag] 生图底图:', { count: blobs.length, dynamicMedia });
+                return submitted ? imageAgent.request(subcommand, context.USER_CONFIG, inputImage, submitted)
+                    : imageAgent.request(subcommand, context.USER_CONFIG, inputImage);
+            };
+            const result = ENV.GROUP_IMAGE_BUDGET_INCLUDE_COMMANDS && companionEnabled(message)
+                ? await withImageBudget(message, context, false, generate) : await generate();
             const response = await sender.sendPhoto(result);
             await recordGeneratedImage(response, message, context);
             return response;
@@ -261,6 +265,7 @@ export class SystemCommandHandler implements CommandHandler {
     command = '/system';
     scopes = [];
     adminOnly = true;
+    needAuth = TELEGRAM_AUTH_CHECKER.adminOnly;
     handle = async (message: Telegram.Message, subcommand: string, context: WorkerContext): Promise<Response> => {
         const sender = MessageSender.forCommand(context, message);
         const chatAgent = loadChatLLM(context.USER_CONFIG);

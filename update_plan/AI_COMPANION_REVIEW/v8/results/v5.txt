@@ -1,0 +1,58 @@
+PASS 换成黑白不如原图自然 {"expected":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS 去掉背景没必要 {"expected":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS 加个水印有啥用 {"expected":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS 去掉水印收费不 {"expected":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS 换成水彩风好看吗？ {"expected":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS 修改这张图要花多少钱 {"expected":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS 改一下 {"expected":"clarify","main":0,"edits":0,"photos":0,"quota":0}
+PASS 😂 {"expected":"skip","main":0,"edits":0,"photos":0,"quota":0}
+PASS 再加副墨镜 {"expected":"edit","main":0,"edits":1,"photos":1,"quota":1,"status":"committed"}
+PASS 把背景换成蓝色 {"expected":"edit","main":0,"edits":1,"photos":1,"quota":1,"status":"committed"}
+PASS 去掉右下角的水印 {"expected":"edit","main":0,"edits":1,"photos":1,"quota":1,"status":"committed"}
+PASS generate then edit delivered image {"calls":["main","sendChatAction","generations","sendPhoto","sendChatAction","getFile","edits","sendPhoto"],"quota":2,"registered":["1","1"]}
+[companion] {
+  candidates: 1,
+  gate_calls: 1,
+  tokens: 117,
+  scene: 'image_request',
+  score: 98,
+  dry_run: false
+}
+[companion] { scene: 'image_request', sent_count: 1 }
+PASS late alias between two candidates {"gateIds":[[12]],"calls":["main","sendMessage","gate","main","sendChatAction","generations","sendPhoto"],"photoTopics":[7],"delivered":["好的，已取消"],"quota":1,"status":"committed","speech":1}
+[companion] {
+  candidates: 1,
+  gate_calls: 1,
+  tokens: 117,
+  scene: 'image_request',
+  score: 98,
+  dry_run: false
+}
+[companion] { scene: 'image_request', sent_count: 1 }
+PASS different topic stays live {"gateIds":[[14]],"calls":["main","sendMessage","gate","main","sendChatAction","generations","sendPhoto"],"photoTopics":[8],"delivered":["好的，已取消"],"quota":1,"status":"committed","speech":1}
+[companion] {
+  candidates: 1,
+  gate_calls: 1,
+  tokens: 117,
+  scene: 'image_request',
+  score: 98,
+  dry_run: false
+}
+[companion] { cancel_reason: 'mentioned' }
+[companion] proactive evaluation failed
+PASS alias during sendChatAction {"gateIds":[[1]],"calls":["gate","main","sendChatAction","main","sendMessage"],"photoTopics":[],"delivered":["好的，已取消"],"quota":0,"status":"released","speech":0}
+[companion] {
+  candidates: 1,
+  gate_calls: 1,
+  tokens: 117,
+  scene: 'image_request',
+  score: 98,
+  dry_run: false
+}
+[companion] { cancel_reason: 'mentioned' }
+[companion] proactive evaluation failed
+PASS alias during generations {"gateIds":[[1]],"calls":["gate","main","sendChatAction","generations","main","sendMessage"],"photoTopics":[],"delivered":["好的，已取消"],"quota":1,"status":"committed","speech":0}
+PASS mute and lift during album collection {"muted":true,"lifted":true,"prior":0,"gateIds":[],"calls":["sendMessage","sendMessage"],"photoTopics":[],"delivered":["已闭嘴 5 分钟，直到 2026/12/17 09:00:28","已解除静音。"],"quota":0,"speech":0}
+PASS request during mute, lift before debounce {"wasMuted":true,"gateIds":[],"calls":["sendMessage","sendMessage"],"photoTopics":[],"delivered":["已闭嘴 5 分钟，直到 2026/12/17 09:00:32","已解除静音。"],"quota":0,"speech":0}
+SQLite closed
+v5: 18 passed, 0 failed

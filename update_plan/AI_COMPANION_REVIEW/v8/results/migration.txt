@@ -1,0 +1,4 @@
+PASS normal mocked Docker commands: inspect, inspect, pull, run, stop, run, rename, create, start
+PASS bad-json mocked Docker commands: inspect, inspect, pull, run, stop, run, start
+PASS start-error mocked Docker commands: inspect, inspect, pull, run, stop, run, rename, create, start, rm, rename, start
+PASS existing-db mocked Docker commands: 

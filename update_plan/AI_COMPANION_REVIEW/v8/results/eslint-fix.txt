@@ -1,0 +1,41 @@
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\acceptance.check.test.ts
+  36:97   error  This line has 2 statements. Maximum allowed is 1  style/max-statements-per-line
+  68:148  error  'chatId' was used before it was defined           ts/no-use-before-define
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\budget.ts
+  10:54  error  This line has 2 statements. Maximum allowed is 1  style/max-statements-per-line
+  13:11  error  This line has 2 statements. Maximum allowed is 1  style/max-statements-per-line
+  89:42  error  This line has 2 statements. Maximum allowed is 1  style/max-statements-per-line
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\companion.test.ts
+   29:82  error  This line has 3 statements. Maximum allowed is 1  style/max-statements-per-line
+   68:72  error  This line has 2 statements. Maximum allowed is 1  style/max-statements-per-line
+   70:78  error  This line has 3 statements. Maximum allowed is 1  style/max-statements-per-line
+   85:38  error  This line has 2 statements. Maximum allowed is 1  style/max-statements-per-line
+  100:67  error  This line has 2 statements. Maximum allowed is 1  style/max-statements-per-line
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\draw-parser.ts
+  6:26  error  The quantifier '`+' can exchange characters with '[\s\S]*?'. Using any string accepted by /`+/, this can be exploited to cause at least polynomial backtracking  regexp/no-super-linear-backtracking
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\edit-intent.ts
+   4:97  error  Unexpected combined character in character class                                                                            no-misleading-character-class
+  66:14  error  Unexpected useless quantifier. The quantified element can already accept the empty string, so this quantifier is redundant  regexp/no-useless-quantifier
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\gate.ts
+  57:129  error  This line has 2 statements. Maximum allowed is 1  style/max-statements-per-line
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\scheduler.ts
+  257:42  error  This line has 2 statements. Maximum allowed is 1  style/max-statements-per-line
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\v3-regression.test.ts
+  38:92  error  This line has 3 statements. Maximum allowed is 1  style/max-statements-per-line
+  59:54  error  This line has 2 statements. Maximum allowed is 1  style/max-statements-per-line
+  60:54  error  This line has 2 statements. Maximum allowed is 1  style/max-statements-per-line
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\v4-regression.test.ts
+  96:54  error  This line has 2 statements. Maximum allowed is 1  style/max-statements-per-line
+
+✖ 19 problems (19 errors, 0 warnings)
+

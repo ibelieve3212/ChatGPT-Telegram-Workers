@@ -1,0 +1,9 @@
+v20.20.2
+12.29.0
+10.8.2
+✗ Lockfile failed supply-chain policy check (353/1058 entries in 648ms)
+Error: ERR_PNPM_META_FETCH_FAIL
+
+  × installing dependencies
+  ╰─▶ ERR_PNPM_NO_OFFLINE_META: Failed to resolve @typescript-eslint/type-utils in package mirror D:\Apps\Scoop\apps\pnpm\current\cache\v12/metadata-full\https%3A+registry.npmjs.org\@typescript-eslint/type-utils.jsonl
+

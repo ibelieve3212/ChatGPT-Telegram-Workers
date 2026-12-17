@@ -16,6 +16,16 @@ export class MessageSender {
     private sentMessageIds: number[] = [];
     private deliveryFailed = false;
     private replyIdSink?: Set<number>;
+    // 仅由专用于最终群友回复的发送器注册，分段按实际送达内容分别回写。
+    onDelivered?: (message: Telegram.Message) => void;
+    // Optional per-sender guard. Recheck after every await before retry, fallback or next chunk.
+    canSend?: () => boolean;
+
+    private cancelled(): Response | null {
+        if (!this.canSend || this.canSend()) return null;
+        this.deliveryFailed = true;
+        return new Response(null, { status: 499 });
+    }
 
     // 发送整篇可能拆成多条；不能只凭最后一条成功就把未送达全文写入历史。
     wasDelivered(): boolean { return !this.deliveryFailed; }
@@ -51,6 +61,7 @@ export class MessageSender {
             const json = await resp.clone().json() as Telegram.ResponseWithMessage;
             if (json.ok && json.result?.message_id) {
                 const id = json.result.message_id;
+                if (resp.ok) this.onDelivered?.(json.result);
                 this.replyIdSink?.add(id);
                 if (!this.sentMessageIds.includes(id)) {
                     this.sentMessageIds.push(id);
@@ -98,6 +109,8 @@ export class MessageSender {
 
     private async sendMessage(message: string, context: MessageContext, fallbackText?: string): Promise<Response> {
         const doSend = async (text: string, parseMode: Telegram.ParseMode | null) => {
+            const cancelled = this.cancelled();
+            if (cancelled) return cancelled;
             if (context?.message_id) {
                 const params: Telegram.EditMessageTextParams = {
                     chat_id: context.chat_id,
@@ -181,6 +194,8 @@ export class MessageSender {
     // 避免"删占位+新发"造成的位置跳动(流式模式下也会把最后的中间片段换成完整富文本)。
     // 任何失败(旧版 API server/网络异常/参数错误)返回 null, 由调用方降级。
     private async trySendRichMessage(message: string, context: MessageContext): Promise<Response | null> {
+        const cancelled = this.cancelled();
+        if (cancelled) return cancelled;
         try {
             const richMessage: Telegram.InputRichMessage = { markdown: message };
             if (context.message_id) {
@@ -250,6 +265,8 @@ export class MessageSender {
                         allow_sending_without_reply: context.allow_sending_without_reply || undefined,
                     };
                 }
+                const cancelled = this.cancelled();
+                if (cancelled) return cancelled;
                 const resp = await this.api.sendRichMessage(params);
                 if (resp.status === 200) {
                     await this.trackDelivery(resp);
@@ -388,6 +405,7 @@ export class MessageSender {
         // 降级链: 富文本 → HTML 转换的 markdown(拆分) → 纯文本保底。
         if (FEATURES.richMessageMode) {
             let richResp = await this.trySendRichMessage(message, chatContext);
+            if (richResp?.status === 499) return richResp;
             if (richResp && richResp.status !== 200 && chatContext.message_id) {
                 // 部分 API server 不支持把已有消息编辑为富文本: 回退为"新发富文本 + 删除占位"
                 const errBody = await richResp.clone().text().catch(() => '');
@@ -411,6 +429,7 @@ export class MessageSender {
                 console.error(`[sendLongMessage] Rich one-piece failed (${richResp.status}): ${errBody.slice(0, 200)}, trying chunked Rich`);
                 const chunkedResp = await this.trySendRichMessageChunked(message, chatContext);
                 if (chunkedResp) {
+                    if (chunkedResp.status === 499) return chunkedResp;
                     await this.deletePlaceholderIfExists(chatContext);
                     return chunkedResp;
                 }

@@ -1,0 +1,15 @@
+HEAD 48c7245 | Node v26.13.1
+$ node --import tsx update_plan/AI_COMPANION_REVIEW/v3/tests/acceptance.ts
+v3 passed: 18
+v3 exit=0
+$ node --import tsx update_plan/AI_COMPANION_REVIEW/v4/tests/acceptance.ts
+v4 exit=1
+$ ./node_modules/.bin/tsc -p packages/lib/core --noEmit --composite false --incremental false
+types-core exit=0
+$ ./node_modules/.bin/tsc -p packages/apps/local --noEmit --composite false --incremental false
+types-local exit=0
+$ ./node_modules/.bin/tsx scripts/companion-demo.ts
+demo exit=0
+$ bash -c cd\ packages/lib/core\ \&\&\ ./node_modules/.bin/jest\ --runInBand\ --silent\ --ci\ --no-color
+jest exit=0
+6 checks, 1 failed

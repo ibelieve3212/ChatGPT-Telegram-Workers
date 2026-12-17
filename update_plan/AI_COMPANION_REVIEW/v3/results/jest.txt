@@ -1,0 +1,124 @@
+(node:12012) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+FAIL src/telegram/companion/acceptance.check.test.ts
+  ● 回归: 未启用群友模式的群仍走旧 ChatHandler
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "懂了"
+    Received: "Error: responses is not iterable"
+
+      177 |     await run(group('@mybot 随便', { entities: [{ type: 'mention', offset: 0, length: 6 }] }));
+      178 |     expect(chatRequest).toHaveBeenCalledTimes(1);
+    > 179 |     expect(sent.at(-1).text).toBe('懂了');
+          |                              ^
+      180 | });
+      181 |
+      182 | it('回归: 私聊零影响', async () => {
+
+      at Object.<anonymous> (src/telegram/companion/acceptance.check.test.ts:179:30)
+
+
+[bot混入相册]
+这图有问题吗
+[引用讨论串, 按时间从早到晚]
+u: 看看
+u: [图片1]
+
+[quote+相册]
+这是电容鼓包吗
+[引用讨论串, 按时间从早到晚]
+u: 我拍了几张
+u（引用原文）: 电容有点鼓 [图片1]
+u: [图片2]
+
+[混合相册]
+这是什么
+[引用讨论串, 按时间从早到晚]
+张三: 看看这个板子
+李四: [图片1]
+
+[注意] 被引用的是一条多图消息(相册), 但只收到其中 1 张, 其余图片没有送达。回答时不要假设已看到整组。
+PASS src/telegram/chat/media-group.test.ts (6.185 s)
+PASS src/telegram/command/system-image.test.ts
+PASS src/telegram/handler/paths.test.ts
+PASS src/telegram/handler/image-routing.test.ts
+PASS src/telegram/pending.test.ts
+PASS src/agent/request-timeout.test.ts
+PASS src/telegram/sender/index.test.ts
+PASS src/telegram/command/av/index.test.ts
+PASS src/telegram/companion/companion.test.ts
+PASS src/telegram/handler/handlers.test.ts
+PASS src/telegram/command/av/pick.test.ts
+PASS src/telegram/command/scope.test.ts
+PASS src/route/index.test.ts
+PASS src/telegram/chat/index.test.ts
+PASS src/telegram/handler/group.test.ts
+PASS src/agent/openai-image.test.ts
+PASS src/telegram/sender/render.test.ts
+PASS src/telegram/command/clear.test.ts
+PASS src/agent/history.test.ts
+PASS src/telegram/handler/whitelist.test.ts
+PASS src/telegram/chat/image-diagnostics.test.ts
+PASS src/utils/router/index.test.ts
+PASS src/agent/openai.test.ts
+PASS src/telegram/handler/image-edit.test.ts
+PASS src/telegram/command/t2s-command.test.ts
+PASS src/telegram/command/help.test.ts
+PASS src/telegram/callback_query/index.test.ts
+PASS src/telegram/command/av/card.test.ts
+PASS src/agent/stream.test.ts
+PASS src/telegram/chat/reply-thread.test.ts
+PASS src/telegram/callback_query/system.test.ts
+PASS src/agent/agent.test.ts
+PASS src/config/context.test.ts
+PASS src/telegram/command/av/data.test.ts
+PASS src/utils/image/index.test.ts
+PASS src/agent/chat.test.ts
+PASS src/utils/markdown/index.test.ts
+PASS src/agent/image-history.test.ts
+PASS src/utils/resp/index.test.ts
+PASS src/utils/markdown/structure.test.ts
+PASS src/telegram/handler/dedup.test.ts
+PASS src/telegram/chat/replyGroup.test.ts
+PASS src/telegram/polling.test.ts
+PASS src/agent/render-messages.test.ts
+PASS src/agent/openai_compatibility.test.ts
+PASS src/utils/citation/index.test.ts
+PASS src/telegram/command/parse.test.ts
+PASS src/telegram/chat/generated-images.test.ts
+PASS src/telegram/cleanup.test.ts
+PASS src/config/merger.test.ts
+PASS src/agent/openai-session-cleanup.test.ts
+PASS src/config/env-merge.test.ts
+PASS src/agent/openai-timeout.test.ts
+PASS src/utils/cache/index.test.ts
+PASS src/agent/utils.test.ts
+PASS src/utils/code-block/index.test.ts
+PASS src/config/env.test.ts
+PASS src/agent/image-notices.test.ts
+
+Summary of all failing tests
+FAIL src/telegram/companion/acceptance.check.test.ts
+  ● 回归: 未启用群友模式的群仍走旧 ChatHandler
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "懂了"
+    Received: "Error: responses is not iterable"
+
+      177 |     await run(group('@mybot 随便', { entities: [{ type: 'mention', offset: 0, length: 6 }] }));
+      178 |     expect(chatRequest).toHaveBeenCalledTimes(1);
+    > 179 |     expect(sent.at(-1).text).toBe('懂了');
+          |                              ^
+      180 | });
+      181 |
+      182 | it('回归: 私聊零影响', async () => {
+
+      at Object.<anonymous> (src/telegram/companion/acceptance.check.test.ts:179:30)
+
+
+Test Suites: 1 failed, 2 skipped, 58 passed, 59 of 61 total
+Tests:       1 failed, 5 skipped, 848 passed, 854 total
+Snapshots:   0 total
+Time:        15.541 s

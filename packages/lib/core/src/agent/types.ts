@@ -31,6 +31,9 @@ export interface HistoryModifierResult {
 export type ImageRequestMode = 'none' | 'image';
 
 export interface LLMChatParams {
+    onUsage?: (totalTokens: number) => void;
+    nativeDraw?: boolean;
+    retry?: boolean;
     prompt?: string;
     messages: HistoryItem[];
     imageMode?: ImageRequestMode;
@@ -80,7 +83,7 @@ export type AgentModelList = (ctx: AgentUserConfig) => Promise<string[]>;
 export type ChatAgentRequest = (params: LLMChatParams, context: AgentUserConfig, onStream: ChatStreamTextHandler | null) => Promise<ChatAgentResponse>;
 // 生图请求: 传 inputImage 时走图生图/二次编辑(/images/edits), 否则纯文生图(/images/generations)。
 // 多图(如用户发了一组相册)时传数组, 由具体实现决定如何上传(OpenAI 兼容接口用 image[] 多图字段)。
-export type ImageAgentRequest = (prompt: string, context: AgentUserConfig, inputImage?: Blob | Blob[]) => Promise<string | Blob>;
+export type ImageAgentRequest = (prompt: string, context: AgentUserConfig, inputImage?: Blob | Blob[], onSubmit?: () => void) => Promise<string | Blob>;
 
 export interface Agent<AgentRequest> {
     name: string;

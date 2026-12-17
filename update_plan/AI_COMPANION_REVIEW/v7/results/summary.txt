@@ -1,0 +1,37 @@
+HEAD 48c7245 | Node v26.13.1
+$ node --import tsx update_plan/AI_COMPANION_REVIEW/v7/tests/acceptance.ts
+v7: 20/20 passed, 0 failed
+v7 exit=0
+$ node --import tsx update_plan/AI_COMPANION_REVIEW/v6/tests/acceptance.ts
+v6: 16/16 passed, 0 failed
+v6 exit=0
+$ node --import tsx update_plan/AI_COMPANION_REVIEW/v5/tests/acceptance.ts
+v5: 18/18 passed, 0 failed
+v5 exit=0
+$ node --import tsx update_plan/AI_COMPANION_REVIEW/v4/tests/acceptance.ts
+v4: 18/18 passed, 0 failed
+v4 exit=0
+$ node --import tsx update_plan/AI_COMPANION_REVIEW/v3/tests/acceptance.ts
+v3: 18/18 passed, 0 failed
+v3 exit=0
+$ ./node_modules/.bin/tsc -p packages/lib/core --noEmit --composite false --incremental false
+types-core exit=0
+$ ./node_modules/.bin/tsc -p packages/apps/local --noEmit --composite false --incremental false
+types-local exit=0
+$ ./node_modules/.bin/tsx scripts/companion-demo.ts
+  dry_run: true
+}
+shadow: gates=1 tokens=123 main=0 sends=0 images=0
+mock Telegram thread=7 text=已闭嘴 5 分钟，直到 2026/12/17 07:44:27
+mock Telegram thread=7 text=已解除静音。
+offline demo passed
+demo exit=0
+$ bash -c cd\ packages/lib/core\ \&\&\ ./node_modules/.bin/jest\ --runInBand\ --silent\ --ci\ --no-color
+PASS src/agent/image-notices.test.ts
+
+Test Suites: 2 skipped, 62 passed, 62 of 64 total
+Tests:       5 skipped, 893 passed, 898 total
+Snapshots:   0 total
+Time:        16.272 s, estimated 17 s
+jest exit=0
+9 checks, 0 failed

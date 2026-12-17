@@ -6,6 +6,7 @@ import { collectMediaGroup, recordMediaGroupImages } from '../chat/media-group';
 import { recordChatMessage } from '../chat/reply-thread';
 import { knownCommands } from '../command';
 import { parseCommand } from '../command/parse';
+import { CompanionRouter } from '../companion';
 import { GroupMention } from './group';
 import {
     AdminMenuSync,
@@ -48,6 +49,7 @@ const SHARE_HANDLER: UpdateHandler[] = [
         new SaveLastMessage(),
         // 处理命令消息
         new CommandHandler(),
+        new CompanionRouter(),
         // 回复 bot 生成图直接二次编辑(图生图): 先于普通聊天, 命中则拦截
         new ImageEditHandler(),
         // 与llm聊天

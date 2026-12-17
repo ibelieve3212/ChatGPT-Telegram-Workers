@@ -7,10 +7,12 @@ import { executeRequest, formatInput } from '@chatgpt-telegram-workers/plugins';
 import { createTelegramBotAPI } from '../api';
 import { ADMIN_AUTH_MARK, isAdminUserId, isAnonymousAdminMessage, isGroupChat } from '../auth';
 import { saveBotReplyGroup } from '../chat/replyGroup';
+import { companionEnabled } from '../companion/access';
 import { withPending } from '../pending';
 import { MessageSender } from '../sender';
 import { loadChatRoleWithContext } from './auth';
 import { AvCommandHandler, DotAvCommandHandler } from './av';
+import { CompanionStatusCommandHandler, MuteCompanionCommandHandler, SpeakCompanionCommandHandler } from './companion';
 import { toSimplified } from './av/t2s';
 import { matchesCommand, parseCommand } from './parse';
 import {
@@ -42,6 +44,12 @@ const SYSTEM_COMMANDS: CommandHandler[] = [
     new DotAvCommandHandler(),
     new HelpCommandHandler(),
     new ClearCommandHandler(),
+];
+
+const COMPANION_COMMANDS: CommandHandler[] = [
+    new MuteCompanionCommandHandler(),
+    new SpeakCompanionCommandHandler(),
+    new CompanionStatusCommandHandler(),
 ];
 
 /**
@@ -90,19 +98,12 @@ async function handleSystemCommand(message: Telegram.Message, raw: string, comma
                     if (isAdmin === true || isAnonymousAdminMessage(speakerId, chatType)) {
                         // 白名单管理员 或 群聊匿名管理员发言(Telegram 匿名发言仅管理员可用)
                         allowed = true;
-                    } else if (isAdmin === false) {
-                        // 已配置白名单但用户不在其中 → 拒绝
-                        console.error('[auth] admin check failed', { speakerId, chatId, chatType, isAdmin, adminIds: ENV.ADMIN_USER_IDS });
-                        return sender.sendPlainText('ERROR: Permission denied, admin only');
                     } else {
-                        // 未配置 ADMIN_USER_IDS → 回退到群聊角色判断
-                        if (!isGroupChat(chatType)) {
-                            // 私聊回退: 仅本人可管理自己配置(回退现状)
-                            // 这里 adminOnly 命令(如 /models)在未配置白名单时, 私聊仍限群角色不适用,
-                            // 保守起见按非管理员处理。如需恢复旧行为请配置 ADMIN_USER_IDS。
+                        // 全局命令仅在未配置白名单时回退。显式允许群管的命令始终按本群角色判断。
+                        if (!isGroupChat(chatType) || !message.from || (isAdmin === false && !command.allowGroupAdmins)) {
                             return sender.sendPlainText('ERROR: Permission denied, admin only');
                         }
-                        const chatRole = await loadChatRoleWithContext(chatId, speakerId, context);
+                        const chatRole = await loadChatRoleWithContext(chatId, speakerId, context).catch(() => null);
                         if (chatRole === null) {
                             return sender.sendPlainText('ERROR: Get chat role failed');
                         }
@@ -241,8 +242,9 @@ export async function handleCommandMessage(message: Telegram.Message, context: W
         }
     }
 
-    // 查找系统命令
-    for (const cmd of SYSTEM_COMMANDS) {
+    // 群友管理命令仅对启用的群可见，不污染其他群、私聊或命令菜单。
+    const commands = companionEnabled(message) ? [...SYSTEM_COMMANDS, ...COMPANION_COMMANDS] : SYSTEM_COMMANDS;
+    for (const cmd of commands) {
         if (matchesCommand(text, cmd.command)) {
             try {
                 const resp = await handleSystemCommand(message, text, cmd, context);

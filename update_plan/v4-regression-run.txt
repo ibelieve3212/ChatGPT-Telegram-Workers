@@ -1,0 +1,17 @@
+(node:10656) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/telegram/companion/v4-regression.test.ts
+  √ 只聊天、不改图、不预占额度：加上滤镜反而显得很假 (14 ms)
+  √ 只聊天、不改图、不预占额度：加上水印要多久 (2 ms)
+  √ 只聊天、不改图、不预占额度：加上滤镜会不会失真 (1 ms)
+  √ 只聊天、不改图、不预占额度：修改这张图花多长时间 (1 ms)
+  √ 相册合并期间被点名，旧相册只入流 (3 ms)
+  √ SAFE_MODE 去重期间被点名，旧消息不能重新入队 (2 ms)
+  √ 迟到的旧消息不取消点名后的新候选 (2 ms)
+  √ 点名不阻断同群其他话题 (1 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       8 passed, 8 total
+Snapshots:   0 total
+Time:        1.884 s
+Ran all test suites within paths "src/telegram/companion/v4-regression.test.ts".

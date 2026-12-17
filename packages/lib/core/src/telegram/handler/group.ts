@@ -8,6 +8,7 @@ import { isGroupChat } from '../auth';
 import { extractImageFileID } from '../chat';
 import { knownCommands } from '../command';
 import { matchesCommand, parseCommand } from '../command/parse';
+import { companionEnabled, stripAlias } from '../companion/access';
 import { StopMessageHandling } from './types';
 
 function checkMention(content: string, entities: Telegram.MessageEntity[], botName: string, botId: number): {
@@ -173,6 +174,8 @@ export class GroupMention implements MessageHandler {
             }
             return null;
         }
+        const companionCommand = companionEnabled(message) && ['.闭嘴', '.说话', '.群友状态'].some(cmd => matchesCommand(dotText, cmd));
+        if (companionCommand) return null;
         const dotCommand = [...knownCommands()].find(cmd => cmd.startsWith('.') && matchesCommand(dotText, cmd));
         if (dotCommand) {
             debugLog('[diag] GroupMention 放行: 点号命令', dotCommand);
@@ -220,6 +223,17 @@ export class GroupMention implements MessageHandler {
                     }
                 }
             }
+        }
+        if (!isMention && companionEnabled(message)) {
+            const rest = stripAlias(input);
+            if (rest === null) {
+                context.companionTrigger = 'proactive_candidate';
+            } else {
+                context.companionTrigger = 'alias';
+                if (message.text) message.text = rest;
+                else message.caption = rest;
+            }
+            return null;
         }
         if (!isMention) {
             debugLog('[diag] GroupMention 未命中 @bot, 抛 Not mention');

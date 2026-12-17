@@ -1,0 +1,9 @@
+{
+  "database": {
+    "type": "sqlite",
+    "path": "/app/data/bot.sqlite",
+    "migrateFrom": "/app/data/data.json",
+    "maxSizeMB": 256
+  },
+  "mode": "polling"
+}

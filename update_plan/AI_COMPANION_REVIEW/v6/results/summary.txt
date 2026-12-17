@@ -1,0 +1,38 @@
+HEAD 48c7245 | Node v26.13.1
+$ bash -c cd\ packages/lib/core\ \&\&\ ./node_modules/.bin/jest\ --runInBand\ --no-color\ --verbose\ --runTestsByPath\ src/telegram/companion/v5-regression.test.ts
+
+Test Suites: 1 passed, 1 total
+Tests:       8 passed, 8 total
+Snapshots:   0 total
+Time:        1.173 s
+Ran all test suites within paths "src/telegram/companion/v5-regression.test.ts".
+regression exit=0
+$ node --import tsx update_plan/AI_COMPANION_REVIEW/v5/tests/acceptance.ts
+v5: 18 passed, 0 failed
+v5 exit=0
+$ node --import tsx update_plan/AI_COMPANION_REVIEW/v4/tests/acceptance.ts
+v4: 18 passed, 0 failed
+v4 exit=0
+$ node --import tsx update_plan/AI_COMPANION_REVIEW/v3/tests/acceptance.ts
+v3: 18 passed, 0 failed
+v3 exit=0
+$ node --import tsx update_plan/AI_COMPANION_REVIEW/v6/tests/acceptance.ts
+v6: 12 passed, 4 failed
+FAIL 把原图发我，别加水印 {"expected":"no-edit","main":0,"edits":1,"photos":1,"quota":1,"status":"committed","prompt":"把原图发我，别加水印"}
+FAIL 把背景保留，别换成蓝色 {"expected":"no-edit","main":0,"edits":1,"photos":1,"quota":1,"status":"committed","prompt":"把背景保留，别换成蓝色"}
+FAIL 把照片发我就行，别加滤镜 {"expected":"no-edit","main":0,"edits":1,"photos":1,"quota":1,"status":"committed","prompt":"把照片发我就行，别加滤镜"}
+FAIL 把右下角的水印去掉 {"expected":"edit","main":0,"edits":0,"photos":0,"quota":0,"reply":"想怎么改？比如加副墨镜，或者换成水彩风。"}
+v6 exit=1
+$ ./node_modules/.bin/tsc -p packages/lib/core --noEmit --composite false --incremental false
+types-core exit=0
+$ ./node_modules/.bin/tsc -p packages/apps/local --noEmit --composite false --incremental false
+types-local exit=0
+$ ./node_modules/.bin/tsx scripts/companion-demo.ts
+  dry_run: true
+}
+shadow: gates=1 tokens=123 main=0 sends=0 images=0
+mock Telegram thread=7 text=已闭嘴 5 分钟，直到 2026/12/17 07:38:55
+mock Telegram thread=7 text=已解除静音。
+offline demo passed
+demo exit=0
+$ bash -c cd\ packages/lib/core\ \&\&\ ./node_modules/.bin/jest\ --runInBand\ --silent\ --ci\ --no-color

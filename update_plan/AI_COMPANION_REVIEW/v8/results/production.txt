@@ -1,0 +1,59 @@
+Bundle SHA256: c68f9cf85d15de0855d873492b59950641d995699f43c42066da761e9bc19f00
+Node: v20.20.2
+[sqlite] 迁移成功：导入 10001 条，跳过过期 1 条；旧 JSON 未改动
+[sqlite] 主库上限 256 MiB，每 5 分钟清理过期记录，启动清理 0 条
+[sqlite] 初始化完成，未启动 Telegram
+PASS integrity_check=ok, journal=delete, marker=1, rows= 10001 bytes= 1490944
+[sqlite] 已完成 local 迁移，跳过旧文件
+[sqlite] 主库上限 256 MiB，每 5 分钟清理过期记录，启动清理 0 条
+[sqlite] 初始化完成，未启动 Telegram
+PASS all 10001 live values, types, absolute TTLs + second offline boot; no TOML supplied
+[sqlite] 已完成 local 迁移，跳过旧文件
+[sqlite] 主库上限 256 MiB，每 5 分钟清理过期记录，启动清理 0 条
+database: sqlite is ready
+ed2k 索引: 0 个番号 (E:/Workspace/projects/ctg-check-kJtLpHuG/prod/fixtures-lrxs0wjy/jr_ltx.json)
+@fixturebot Webhook deleted, If you want to use webhook, please set it up again.
+PASS polling 101 .群友状态 one reply: 长轮询 | 未静音 | 生图与改图：1 / | 判断用量：123 /
+PASS fired registered 300000ms cleanup with +360s clock; imported duplicate ignored
+[sqlite] 已完成 local 迁移，跳过旧文件
+[sqlite] 主库上限 256 MiB，每 5 分钟清理过期记录，启动清理 0 条
+database: sqlite is ready
+ed2k 索引: 0 个番号 (E:/Workspace/projects/ctg-check-kJtLpHuG/prod/fixtures-lrxs0wjy/jr_ltx.json)
+@fixturebot Webhook deleted, If you want to use webhook, please set it up again.
+PASS polling 102 .闭嘴 one reply: 永久暂停
+[sqlite] 已完成 local 迁移，跳过旧文件
+[sqlite] 主库上限 256 MiB，每 5 分钟清理过期记录，启动清理 9996 条
+database: sqlite is ready
+ed2k 索引: 0 个番号 (E:/Workspace/projects/ctg-check-kJtLpHuG/prod/fixtures-lrxs0wjy/jr_ltx.json)
+@fixturebot Webhook deleted, If you want to use webhook, please set it up again.
+PASS polling 103 .群友状态 one reply: 永久静音 | 生图与改图：0 /
+[sqlite] 已完成 local 迁移，跳过旧文件
+[sqlite] 主库上限 256 MiB，每 5 分钟清理过期记录，启动清理 0 条
+database: sqlite is ready
+ed2k 索引: 0 个番号 (E:/Workspace/projects/ctg-check-kJtLpHuG/prod/fixtures-lrxs0wjy/jr_ltx.json)
+@fixturebot Webhook deleted, If you want to use webhook, please set it up again.
+PASS polling 104 .说话 one reply: 已解除静音
+[sqlite] 已完成 local 迁移，跳过旧文件
+[sqlite] 主库上限 256 MiB，每 5 分钟清理过期记录，启动清理 0 条
+database: sqlite is ready
+ed2k 索引: 0 个番号 (E:/Workspace/projects/ctg-check-kJtLpHuG/prod/fixtures-lrxs0wjy/jr_ltx.json)
+@fixturebot Webhook deleted, If you want to use webhook, please set it up again.
+PASS polling 105 .闭嘴 10 one reply: 已闭嘴 10 分钟
+[sqlite] 已完成 local 迁移，跳过旧文件
+[sqlite] 主库上限 256 MiB，每 5 分钟清理过期记录，启动清理 0 条
+database: sqlite is ready
+ed2k 索引: 0 个番号 (E:/Workspace/projects/ctg-check-kJtLpHuG/prod/fixtures-lrxs0wjy/jr_ltx.json)
+@fixturebot Webhook deleted, If you want to use webhook, please set it up again.
+PASS polling 106 .群友状态 one reply: 定时静音
+[sqlite] 已完成 local 迁移，跳过旧文件
+[sqlite] 主库上限 256 MiB，每 5 分钟清理过期记录，启动清理 0 条
+database: sqlite is ready
+ed2k 索引: 0 个番号 (E:/Workspace/projects/ctg-check-kJtLpHuG/prod/fixtures-lrxs0wjy/jr_ltx.json)
+@fixturebot Webhook deleted, If you want to use webhook, please set it up again.
+PASS polling 107 .群友状态 one reply: 未静音
+PASS integrity_check=ok, journal=delete, marker=1, rows= 19 bytes= 1495040
+PASS original JSON, AV index, chat history, model, other group and image source unchanged
+PASS fail closed: 旧文件不是有效的 UTF-8 JSON exit 1
+PASS fail closed: SQLITE_FULL exit 1
+PASS capacity rollback, 0 partial rows, integrity_check=ok
+PASS production smoke completed

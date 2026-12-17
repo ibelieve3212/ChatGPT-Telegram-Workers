@@ -1,1 +1,2 @@
 dist/** linguist-generated=true
+scripts/migrate-ctg-sqlite.sh text eol=lf

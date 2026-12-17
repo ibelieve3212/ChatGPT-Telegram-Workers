@@ -1,0 +1,1312 @@
+v20.20.2
+$ pnpm --filter @chatgpt-telegram-workers/plugins build
+$ pnpm vite build
+[36mvite v7.1.11 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 3 modules transformed.
+rendering chunks...
+
+[vite:dts] Start generate declaration files...
+computing gzip size...
+[2mdist/[22m[36mindex.js  [39m[1m[2m8.69 kB[22m[1m[22m[2m │ gzip: 2.41 kB[22m[2m │ map: 25.22 kB[22m
+[vite:dts] Start rollup declaration files...
+Analysis will use the bundled TypeScript version 5.8.2
+*** The target project appears to use TypeScript 5.9.3 which is newer than the bundled compiler engine; consider upgrading API Extractor.
+[vite:dts] Declaration files built in 3941ms.
+
+[32m✓ built in 5.79s[39m
+$ pnpm -r run test
+Scope: 4 of 5 workspace projects
+$ jest
+PASS src/interpolate.test.ts
+  ● Console
+
+    console.log
+      
+        <b>hello</b>
+        <b>
+        
+          {{#each:item i in item}}
+            {{ i.value }}
+            {{#if i.enable}}
+              {{#if:sub i.subEnable}}
+                sub enable
+              
+          {{#each:item i in item}}
+            {{ i.value }}
+            {{#if i.enable}}
+              {{#if:sub i.subEnable}}
+                sub enable
+              
+        </b>
+
+      at Object.<anonymous> (src/interpolate.test.ts:78:17)
+
+
+Test Suites: 1 skipped, 1 passed, 1 of 2 total
+Tests:       2 skipped, 21 passed, 23 total
+Snapshots:   0 total
+Time:        2.394 s
+Ran all test suites.
+$ jest
+PASS src/telegram/command/av/pick.test.ts (8.492 s)
+PASS src/agent/request-timeout.test.ts (9.274 s)
+PASS src/telegram/sender/index.test.ts (9.341 s)
+  ● Console
+
+    console.error
+      [sendLongMessage] Rich failed (404): {"ok":false,"description":"fake error"}, fallback to HTML/plain
+
+    [0m [90m 437 |[39m             } [36melse[39m [36mif[39m (richResp) {
+     [90m 438 |[39m                 [36mconst[39m errBody [33m=[39m [36mawait[39m richResp[33m.[39mclone()[33m.[39mtext()[33m.[39m[36mcatch[39m(() [33m=>[39m [32m''[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 439 |[39m                 console[33m.[39merror([32m`[sendLongMessage] Rich failed (${richResp.status}): ${errBody.slice(0, 200)}, fallback to HTML/plain`[39m)[33m;[39m
+     [90m     |[39m                         [31m[1m^[22m[39m
+     [90m 440 |[39m             }
+     [90m 441 |[39m         }
+     [90m 442 |[39m         [90m// 短消息(≤4096): 走 sendMessage。parse_mode 由 sendRichText/sendPlainText 传入。[39m[0m
+
+      at MessageSender.sendLongMessageCore (src/telegram/sender/index.ts:439:25)
+      at Object.<anonymous> (src/telegram/sender/index.test.ts:104:9)
+
+    console.error
+      [sendLongMessage] Rich one-piece failed (400): {"ok":false,"description":"fake error"}, trying chunked Rich
+
+    [0m [90m 427 |[39m                 [90m// 超限(400): 拆分成多条 Rich Message(BLOCKS_TOO_MANY / TEXT_TOO_LONG 等)[39m
+     [90m 428 |[39m                 [36mconst[39m errBody [33m=[39m [36mawait[39m richResp[33m.[39mclone()[33m.[39mtext()[33m.[39m[36mcatch[39m(() [33m=>[39m [32m''[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 429 |[39m                 console[33m.[39merror([32m`[sendLongMessage] Rich one-piece failed (${richResp.status}): ${errBody.slice(0, 200)}, trying chunked Rich`[39m)[33m;[39m
+     [90m     |[39m                         [31m[1m^[22m[39m
+     [90m 430 |[39m                 [36mconst[39m chunkedResp [33m=[39m [36mawait[39m [36mthis[39m[33m.[39mtrySendRichMessageChunked(message[33m,[39m chatContext)[33m;[39m
+     [90m 431 |[39m                 [36mif[39m (chunkedResp) {
+     [90m 432 |[39m                     [36mif[39m (chunkedResp[33m.[39mstatus [33m===[39m [35m499[39m) [36mreturn[39m chunkedResp[33m;[39m[0m
+
+      at MessageSender.sendLongMessageCore (src/telegram/sender/index.ts:429:25)
+      at Object.<anonymous> (src/telegram/sender/index.test.ts:134:9)
+
+    console.error
+      [sendRichMessage] chunk 1/3 failed (400): {"ok":false,"description":"fake error"}
+
+    [0m [90m 277 |[39m                     [90m// 某条失败: 记录错误, 继续尝试后续条(尽量多发几条富文本)[39m
+     [90m 278 |[39m                     [36mconst[39m errBody [33m=[39m [36mawait[39m resp[33m.[39mclone()[33m.[39mtext()[33m.[39m[36mcatch[39m(() [33m=>[39m [32m''[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 279 |[39m                     console[33m.[39merror([32m`[sendRichMessage] chunk ${i + 1}/${chunks.length} failed (${resp.status}): ${errBody.slice(0, 200)}`[39m)[33m;[39m
+     [90m     |[39m                             [31m[1m^[22m[39m
+     [90m 280 |[39m                     [36mthis[39m[33m.[39mdeliveryFailed [33m=[39m [36mtrue[39m[33m;[39m
+     [90m 281 |[39m                     lastResp [33m=[39m resp[33m;[39m
+     [90m 282 |[39m                 }[0m
+
+      at MessageSender.trySendRichMessageChunked (src/telegram/sender/index.ts:279:29)
+      at MessageSender.sendLongMessageCore (src/telegram/sender/index.ts:430:37)
+      at Object.<anonymous> (src/telegram/sender/index.test.ts:134:9)
+
+    console.error
+      [sendRichMessage] chunk 2/3 failed (400): {"ok":false,"description":"fake error"}
+
+    [0m [90m 277 |[39m                     [90m// 某条失败: 记录错误, 继续尝试后续条(尽量多发几条富文本)[39m
+     [90m 278 |[39m                     [36mconst[39m errBody [33m=[39m [36mawait[39m resp[33m.[39mclone()[33m.[39mtext()[33m.[39m[36mcatch[39m(() [33m=>[39m [32m''[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 279 |[39m                     console[33m.[39merror([32m`[sendRichMessage] chunk ${i + 1}/${chunks.length} failed (${resp.status}): ${errBody.slice(0, 200)}`[39m)[33m;[39m
+     [90m     |[39m                             [31m[1m^[22m[39m
+     [90m 280 |[39m                     [36mthis[39m[33m.[39mdeliveryFailed [33m=[39m [36mtrue[39m[33m;[39m
+     [90m 281 |[39m                     lastResp [33m=[39m resp[33m;[39m
+     [90m 282 |[39m                 }[0m
+
+      at MessageSender.trySendRichMessageChunked (src/telegram/sender/index.ts:279:29)
+      at MessageSender.sendLongMessageCore (src/telegram/sender/index.ts:430:37)
+      at Object.<anonymous> (src/telegram/sender/index.test.ts:134:9)
+
+    console.error
+      [sendRichMessage] chunk 3/3 failed (400): {"ok":false,"description":"fake error"}
+
+    [0m [90m 277 |[39m                     [90m// 某条失败: 记录错误, 继续尝试后续条(尽量多发几条富文本)[39m
+     [90m 278 |[39m                     [36mconst[39m errBody [33m=[39m [36mawait[39m resp[33m.[39mclone()[33m.[39mtext()[33m.[39m[36mcatch[39m(() [33m=>[39m [32m''[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 279 |[39m                     console[33m.[39merror([32m`[sendRichMessage] chunk ${i + 1}/${chunks.length} failed (${resp.status}): ${errBody.slice(0, 200)}`[39m)[33m;[39m
+     [90m     |[39m                             [31m[1m^[22m[39m
+     [90m 280 |[39m                     [36mthis[39m[33m.[39mdeliveryFailed [33m=[39m [36mtrue[39m[33m;[39m
+     [90m 281 |[39m                     lastResp [33m=[39m resp[33m;[39m
+     [90m 282 |[39m                 }[0m
+
+      at MessageSender.trySendRichMessageChunked (src/telegram/sender/index.ts:279:29)
+      at MessageSender.sendLongMessageCore (src/telegram/sender/index.ts:430:37)
+      at Object.<anonymous> (src/telegram/sender/index.test.ts:134:9)
+
+    console.error
+      [sendLongMessage] Rich chunked also failed, fallback to HTML split
+
+    [0m [90m 434 |[39m                     [36mreturn[39m chunkedResp[33m;[39m
+     [90m 435 |[39m                 }
+    [31m[1m>[22m[39m[90m 436 |[39m                 console[33m.[39merror([32m'[sendLongMessage] Rich chunked also failed, fallback to HTML split'[39m)[33m;[39m
+     [90m     |[39m                         [31m[1m^[22m[39m
+     [90m 437 |[39m             } [36melse[39m [36mif[39m (richResp) {
+     [90m 438 |[39m                 [36mconst[39m errBody [33m=[39m [36mawait[39m richResp[33m.[39mclone()[33m.[39mtext()[33m.[39m[36mcatch[39m(() [33m=>[39m [32m''[39m)[33m;[39m
+     [90m 439 |[39m                 console[33m.[39merror([32m`[sendLongMessage] Rich failed (${richResp.status}): ${errBody.slice(0, 200)}, fallback to HTML/plain`[39m)[33m;[39m[0m
+
+      at MessageSender.sendLongMessageCore (src/telegram/sender/index.ts:436:25)
+      at Object.<anonymous> (src/telegram/sender/index.test.ts:134:9)
+
+    console.error
+      [sendLongMessage] Rich edit failed (400): {"ok":false,"description":"fake error"}, retry as new rich message
+
+    [0m [90m 410 |[39m                 [90m// 部分 API server 不支持把已有消息编辑为富文本: 回退为"新发富文本 + 删除占位"[39m
+     [90m 411 |[39m                 [36mconst[39m errBody [33m=[39m [36mawait[39m richResp[33m.[39mclone()[33m.[39mtext()[33m.[39m[36mcatch[39m(() [33m=>[39m [32m''[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 412 |[39m                 console[33m.[39merror([32m`[sendLongMessage] Rich edit failed (${richResp.status}): ${errBody.slice(0, 200)}, retry as new rich message`[39m)[33m;[39m
+     [90m     |[39m                         [31m[1m^[22m[39m
+     [90m 413 |[39m                 richResp [33m=[39m [36mawait[39m [36mthis[39m[33m.[39mtrySendRichMessage(message[33m,[39m { [33m...[39mchatContext[33m,[39m message_id[33m:[39m [36mnull[39m })[33m;[39m
+     [90m 414 |[39m                 [36mif[39m (richResp [33m&&[39m richResp[33m.[39mstatus [33m===[39m [35m200[39m) {
+     [90m 415 |[39m                     [36mawait[39m [36mthis[39m[33m.[39mdeletePlaceholderIfExists(chatContext)[33m;[39m[0m
+
+      at MessageSender.sendLongMessageCore (src/telegram/sender/index.ts:412:25)
+      at Object.<anonymous> (src/telegram/sender/index.test.ts:164:9)
+
+    console.error
+      [sendLongMessage] Rich failed (400): {"ok":false,"description":"fake error"}, fallback to HTML/plain
+
+    [0m [90m 437 |[39m             } [36melse[39m [36mif[39m (richResp) {
+     [90m 438 |[39m                 [36mconst[39m errBody [33m=[39m [36mawait[39m richResp[33m.[39mclone()[33m.[39mtext()[33m.[39m[36mcatch[39m(() [33m=>[39m [32m''[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 439 |[39m                 console[33m.[39merror([32m`[sendLongMessage] Rich failed (${richResp.status}): ${errBody.slice(0, 200)}, fallback to HTML/plain`[39m)[33m;[39m
+     [90m     |[39m                         [31m[1m^[22m[39m
+     [90m 440 |[39m             }
+     [90m 441 |[39m         }
+     [90m 442 |[39m         [90m// 短消息(≤4096): 走 sendMessage。parse_mode 由 sendRichText/sendPlainText 传入。[39m[0m
+
+      at MessageSender.sendLongMessageCore (src/telegram/sender/index.ts:439:25)
+      at Object.<anonymous> (src/telegram/sender/index.test.ts:176:9)
+
+    console.error
+      [sendLongMessage] Rich one-piece failed (400): {"ok":false,"description":"fake error"}, trying chunked Rich
+
+    [0m [90m 427 |[39m                 [90m// 超限(400): 拆分成多条 Rich Message(BLOCKS_TOO_MANY / TEXT_TOO_LONG 等)[39m
+     [90m 428 |[39m                 [36mconst[39m errBody [33m=[39m [36mawait[39m richResp[33m.[39mclone()[33m.[39mtext()[33m.[39m[36mcatch[39m(() [33m=>[39m [32m''[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 429 |[39m                 console[33m.[39merror([32m`[sendLongMessage] Rich one-piece failed (${richResp.status}): ${errBody.slice(0, 200)}, trying chunked Rich`[39m)[33m;[39m
+     [90m     |[39m                         [31m[1m^[22m[39m
+     [90m 430 |[39m                 [36mconst[39m chunkedResp [33m=[39m [36mawait[39m [36mthis[39m[33m.[39mtrySendRichMessageChunked(message[33m,[39m chatContext)[33m;[39m
+     [90m 431 |[39m                 [36mif[39m (chunkedResp) {
+     [90m 432 |[39m                     [36mif[39m (chunkedResp[33m.[39mstatus [33m===[39m [35m499[39m) [36mreturn[39m chunkedResp[33m;[39m[0m
+
+      at MessageSender.sendLongMessageCore (src/telegram/sender/index.ts:429:25)
+      at Object.<anonymous> (src/telegram/sender/index.test.ts:206:26)
+
+    console.error
+      [sendMessage] HTML parse failed with expandable blockquote, retry without wrap
+
+    [0m [90m 174 |[39m             [36mconst[39m unwrapped [33m=[39m message[33m.[39mreplace([35m/^<blockquote expandable>([\s\S]*)<\/blockquote>$/[39m[33m,[39m [32m'$1'[39m)[33m;[39m
+     [90m 175 |[39m             [36mif[39m (unwrapped [33m!==[39m message) {
+    [31m[1m>[22m[39m[90m 176 |[39m                 console[33m.[39merror([32m'[sendMessage] HTML parse failed with expandable blockquote, retry without wrap'[39m)[33m;[39m
+     [90m     |[39m                         [31m[1m^[22m[39m
+     [90m 177 |[39m                 resp [33m=[39m [36mawait[39m doSend(unwrapped[33m,[39m parseMode)[33m;[39m
+     [90m 178 |[39m             }
+     [90m 179 |[39m         }[0m
+
+      at MessageSender.sendMessage (src/telegram/sender/index.ts:176:25)
+      at MessageSender.sendLongMessageCore (src/telegram/sender/index.ts:446:51)
+      at Object.<anonymous> (src/telegram/sender/index.test.ts:227:9)
+
+PASS src/telegram/chat/reply-thread.test.ts (9.314 s)
+PASS src/agent/stream.test.ts
+PASS src/agent/history.test.ts (9.637 s)
+  ● Console
+
+    console.error
+      [history] 清理旧记录失败: Error: 模拟删除失败
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\agent\history.test.ts:138:43)
+          at processTicksAndRejections (node:internal/process/task_queues:95:5)
+
+    [0m [90m 75 |[39m     [36mconst[39m failed [33m=[39m results[33m.[39mfind(result [33m=>[39m result[33m.[39mstatus [33m===[39m [32m'rejected'[39m)[33m;[39m
+     [90m 76 |[39m     [36mif[39m (failed) {
+    [31m[1m>[22m[39m[90m 77 |[39m         console[33m.[39merror([32m'[history] 清理旧记录失败:'[39m[33m,[39m failed[33m.[39mreason)[33m;[39m
+     [90m    |[39m                 [31m[1m^[22m[39m
+     [90m 78 |[39m     }
+     [90m 79 |[39m }
+     [90m 80 |[39m[0m
+
+      at cleanKeys (src/agent/history.ts:77:17)
+      at resetChatHistory (src/agent/history.ts:87:5)
+      at Object.<anonymous> (src/agent/history.test.ts:139:9)
+
+    console.error
+      [history] 清理旧记录失败: Error: 模拟删除失败
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\agent\history.test.ts:138:43)
+          at processTicksAndRejections (node:internal/process/task_queues:95:5)
+
+    [0m [90m 75 |[39m     [36mconst[39m failed [33m=[39m results[33m.[39mfind(result [33m=>[39m result[33m.[39mstatus [33m===[39m [32m'rejected'[39m)[33m;[39m
+     [90m 76 |[39m     [36mif[39m (failed) {
+    [31m[1m>[22m[39m[90m 77 |[39m         console[33m.[39merror([32m'[history] 清理旧记录失败:'[39m[33m,[39m failed[33m.[39mreason)[33m;[39m
+     [90m    |[39m                 [31m[1m^[22m[39m
+     [90m 78 |[39m     }
+     [90m 79 |[39m }
+     [90m 80 |[39m[0m
+
+      at cleanKeys (src/agent/history.ts:77:17)
+      at resetChatHistory (src/agent/history.ts:90:9)
+      at Object.<anonymous> (src/agent/history.test.ts:139:9)
+
+    console.error
+      [history] 清理旧记录失败: Error: 模拟删除失败
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\agent\history.test.ts:138:43)
+          at processTicksAndRejections (node:internal/process/task_queues:95:5)
+
+    [0m [90m 75 |[39m     [36mconst[39m failed [33m=[39m results[33m.[39mfind(result [33m=>[39m result[33m.[39mstatus [33m===[39m [32m'rejected'[39m)[33m;[39m
+     [90m 76 |[39m     [36mif[39m (failed) {
+    [31m[1m>[22m[39m[90m 77 |[39m         console[33m.[39merror([32m'[history] 清理旧记录失败:'[39m[33m,[39m failed[33m.[39mreason)[33m;[39m
+     [90m    |[39m                 [31m[1m^[22m[39m
+     [90m 78 |[39m     }
+     [90m 79 |[39m }
+     [90m 80 |[39m[0m
+
+      at cleanKeys (src/agent/history.ts:77:17)
+          at async Promise.all (index 1)
+      at openHistorySession (src/agent/history.ts:154:25)
+      at Object.<anonymous> (src/agent/history.test.ts:141:17)
+
+    console.error
+      [history] 打开会话失败: Error: 模拟读取失败
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\agent\history.test.ts:208:44)
+          at Promise.finally.completed (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:1557:28)
+          at new Promise (<anonymous>)
+          at callAsyncCircusFn (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:1497:10)
+          at _callCircusTest (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:1007:40)
+          at processTicksAndRejections (node:internal/process/task_queues:95:5)
+          at _runTest (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:947:3)
+          at E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:849:7
+          at _runTestsForDescribeBlock (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:862:11)
+          at _runTestsForDescribeBlock (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:857:11)
+          at run (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:761:3)
+          at runAndTransformResultsToJestFormat (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:1918:21)
+          at jestAdapter (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\runner.js:101:19)
+          at runTestInternal (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-runner@30.2.0_supports-color@10.2.2\node_modules\jest-runner\build\testWorker.js:275:16)
+          at runTest (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-runner@30.2.0_supports-color@10.2.2\node_modules\jest-runner\build\testWorker.js:343:7)
+          at Object.worker (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-runner@30.2.0_supports-color@10.2.2\node_modules\jest-runner\build\testWorker.js:497:12)
+
+    [0m [90m 170 |[39m     } [36mcatch[39m (e) {
+     [90m 171 |[39m         [90m// 读失败时允许本轮无历史回答，不用猜测的历史数据继续写入。[39m
+    [31m[1m>[22m[39m[90m 172 |[39m         console[33m.[39merror([32m'[history] 打开会话失败:'[39m[33m,[39m e)[33m;[39m
+     [90m     |[39m                 [31m[1m^[22m[39m
+     [90m 173 |[39m         [36mreturn[39m emptySession()[33m;[39m
+     [90m 174 |[39m     }
+     [90m 175 |[39m }[0m
+
+      at openHistorySession (src/agent/history.ts:172:17)
+      at Object.<anonymous> (src/agent/history.test.ts:209:25)
+
+    console.error
+      [history] 无法读取问答记录: SyntaxError: Expected property name or '}' in JSON at position 1
+          at JSON.parse (<anonymous>)
+          at parseMessages (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\agent\history.ts:43:54)
+          at openHistorySession (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\agent\history.ts:127:24)
+          at processTicksAndRejections (node:internal/process/task_queues:95:5)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\agent\history.test.ts:217:25)
+
+    [0m [90m 44 |[39m         [36mreturn[39m [33mArray[39m[33m.[39misArray(items) [33m?[39m items [33m:[39m [][33m;[39m
+     [90m 45 |[39m     } [36mcatch[39m (e) {
+    [31m[1m>[22m[39m[90m 46 |[39m         console[33m.[39merror([32m'[history] 无法读取问答记录:'[39m[33m,[39m e)[33m;[39m
+     [90m    |[39m                 [31m[1m^[22m[39m
+     [90m 47 |[39m         [36mreturn[39m [][33m;[39m
+     [90m 48 |[39m     }
+     [90m 49 |[39m }[0m
+
+      at parseMessages (src/agent/history.ts:46:17)
+      at openHistorySession (src/agent/history.ts:127:24)
+      at Object.<anonymous> (src/agent/history.test.ts:217:25)
+
+    console.error
+      [history] 无法读取问答记录: SyntaxError: Expected property name or '}' in JSON at position 1
+          at JSON.parse (<anonymous>)
+          at parseMessages (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\agent\history.ts:43:54)
+          at openHistorySession (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\agent\history.ts:127:24)
+          at processTicksAndRejections (node:internal/process/task_queues:95:5)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\agent\history.test.ts:220:17)
+
+    [0m [90m 44 |[39m         [36mreturn[39m [33mArray[39m[33m.[39misArray(items) [33m?[39m items [33m:[39m [][33m;[39m
+     [90m 45 |[39m     } [36mcatch[39m (e) {
+    [31m[1m>[22m[39m[90m 46 |[39m         console[33m.[39merror([32m'[history] 无法读取问答记录:'[39m[33m,[39m e)[33m;[39m
+     [90m    |[39m                 [31m[1m^[22m[39m
+     [90m 47 |[39m         [36mreturn[39m [][33m;[39m
+     [90m 48 |[39m     }
+     [90m 49 |[39m }[0m
+
+      at parseMessages (src/agent/history.ts:46:17)
+      at openHistorySession (src/agent/history.ts:127:24)
+      at Object.<anonymous> (src/agent/history.test.ts:220:17)
+
+PASS src/telegram/command/clear.test.ts (9.712 s)
+  ● Console
+
+    console.error
+      [clear] deleteMessages 失败 (404): Bad Request: method not found, 回退逐条删除 2 条
+
+    [0m [90m 396 |[39m             batchOK [33m=[39m body[33m?[39m[33m.[39mok [33m===[39m [36mtrue[39m[33m;[39m
+     [90m 397 |[39m             [36mif[39m ([33m![39mbatchOK) {
+    [31m[1m>[22m[39m[90m 398 |[39m                 console[33m.[39merror([32m`[clear] deleteMessages 失败 (${resp.status}): ${body?.description ?? 'no json body'}, 回退逐条删除 ${chunk.length} 条`[39m)[33m;[39m
+     [90m     |[39m                         [31m[1m^[22m[39m
+     [90m 399 |[39m                 [36mif[39m (resp[33m.[39mstatus [33m===[39m [35m429[39m) {
+     [90m 400 |[39m                     [36mawait[39m sleepSeconds(body[33m?[39m[33m.[39mparameters[33m?[39m[33m.[39mretry_after [33m?[39m[33m?[39m [35m1[39m)[33m;[39m
+     [90m 401 |[39m                 }[0m
+
+      at deleteBotMessages (src/telegram/command/system.ts:398:25)
+      at ClearCommandHandler.handle (src/telegram/command/system.ts:507:38)
+      at Object.<anonymous> (src/telegram/command/clear.test.ts:131:9)
+
+    console.error
+      [clear] deleteMessages 失败 (400): Bad Request: not enough rights to delete a message, 回退逐条删除 2 条
+
+    [0m [90m 396 |[39m             batchOK [33m=[39m body[33m?[39m[33m.[39mok [33m===[39m [36mtrue[39m[33m;[39m
+     [90m 397 |[39m             [36mif[39m ([33m![39mbatchOK) {
+    [31m[1m>[22m[39m[90m 398 |[39m                 console[33m.[39merror([32m`[clear] deleteMessages 失败 (${resp.status}): ${body?.description ?? 'no json body'}, 回退逐条删除 ${chunk.length} 条`[39m)[33m;[39m
+     [90m     |[39m                         [31m[1m^[22m[39m
+     [90m 399 |[39m                 [36mif[39m (resp[33m.[39mstatus [33m===[39m [35m429[39m) {
+     [90m 400 |[39m                     [36mawait[39m sleepSeconds(body[33m?[39m[33m.[39mparameters[33m?[39m[33m.[39mretry_after [33m?[39m[33m?[39m [35m1[39m)[33m;[39m
+     [90m 401 |[39m                 }[0m
+
+      at deleteBotMessages (src/telegram/command/system.ts:398:25)
+      at ClearCommandHandler.handle (src/telegram/command/system.ts:507:38)
+      at Object.<anonymous> (src/telegram/command/clear.test.ts:144:9)
+
+    console.error
+      [clear] deleteMessage 失败 101 (400): Bad Request: not enough rights to delete a message
+
+    [0m [90m 374 |[39m             [36mreturn[39m [36mtrue[39m[33m;[39m
+     [90m 375 |[39m         }
+    [31m[1m>[22m[39m[90m 376 |[39m         console[33m.[39merror([32m`[clear] deleteMessage 失败 ${messageId} (${resp.status}): ${body?.description ?? 'no json body'}`[39m)[33m;[39m
+     [90m     |[39m                 [31m[1m^[22m[39m
+     [90m 377 |[39m         [36mreturn[39m [36mfalse[39m[33m;[39m
+     [90m 378 |[39m     } [36mcatch[39m (e) {
+     [90m 379 |[39m         console[33m.[39merror([32m`[clear] deleteMessage 异常 ${messageId}:`[39m[33m,[39m e)[33m;[39m[0m
+
+      at deleteOneMessage (src/telegram/command/system.ts:376:17)
+      at deleteBotMessages (src/telegram/command/system.ts:411:17)
+      at ClearCommandHandler.handle (src/telegram/command/system.ts:507:38)
+      at Object.<anonymous> (src/telegram/command/clear.test.ts:144:9)
+
+    console.error
+      [clear] deleteMessage 失败 102 (400): Bad Request: not enough rights to delete a message
+
+    [0m [90m 374 |[39m             [36mreturn[39m [36mtrue[39m[33m;[39m
+     [90m 375 |[39m         }
+    [31m[1m>[22m[39m[90m 376 |[39m         console[33m.[39merror([32m`[clear] deleteMessage 失败 ${messageId} (${resp.status}): ${body?.description ?? 'no json body'}`[39m)[33m;[39m
+     [90m     |[39m                 [31m[1m^[22m[39m
+     [90m 377 |[39m         [36mreturn[39m [36mfalse[39m[33m;[39m
+     [90m 378 |[39m     } [36mcatch[39m (e) {
+     [90m 379 |[39m         console[33m.[39merror([32m`[clear] deleteMessage 异常 ${messageId}:`[39m[33m,[39m e)[33m;[39m[0m
+
+      at deleteOneMessage (src/telegram/command/system.ts:376:17)
+      at deleteBotMessages (src/telegram/command/system.ts:411:17)
+      at ClearCommandHandler.handle (src/telegram/command/system.ts:507:38)
+      at Object.<anonymous> (src/telegram/command/clear.test.ts:144:9)
+
+    console.error
+      [clear] deleteMessage 失败 500 (400): Bad Request: not enough rights to delete a message
+
+    [0m [90m 374 |[39m             [36mreturn[39m [36mtrue[39m[33m;[39m
+     [90m 375 |[39m         }
+    [31m[1m>[22m[39m[90m 376 |[39m         console[33m.[39merror([32m`[clear] deleteMessage 失败 ${messageId} (${resp.status}): ${body?.description ?? 'no json body'}`[39m)[33m;[39m
+     [90m     |[39m                 [31m[1m^[22m[39m
+     [90m 377 |[39m         [36mreturn[39m [36mfalse[39m[33m;[39m
+     [90m 378 |[39m     } [36mcatch[39m (e) {
+     [90m 379 |[39m         console[33m.[39merror([32m`[clear] deleteMessage 异常 ${messageId}:`[39m[33m,[39m e)[33m;[39m[0m
+
+      at deleteOneMessage (src/telegram/command/system.ts:376:17)
+      at ClearCommandHandler.handle (src/telegram/command/system.ts:513:13)
+      at Object.<anonymous> (src/telegram/command/clear.test.ts:144:9)
+
+    console.error
+      [clear] deleteMessages 失败 (400): Bad Request: message to delete not found, 回退逐条删除 2 条
+
+    [0m [90m 396 |[39m             batchOK [33m=[39m body[33m?[39m[33m.[39mok [33m===[39m [36mtrue[39m[33m;[39m
+     [90m 397 |[39m             [36mif[39m ([33m![39mbatchOK) {
+    [31m[1m>[22m[39m[90m 398 |[39m                 console[33m.[39merror([32m`[clear] deleteMessages 失败 (${resp.status}): ${body?.description ?? 'no json body'}, 回退逐条删除 ${chunk.length} 条`[39m)[33m;[39m
+     [90m     |[39m                         [31m[1m^[22m[39m
+     [90m 399 |[39m                 [36mif[39m (resp[33m.[39mstatus [33m===[39m [35m429[39m) {
+     [90m 400 |[39m                     [36mawait[39m sleepSeconds(body[33m?[39m[33m.[39mparameters[33m?[39m[33m.[39mretry_after [33m?[39m[33m?[39m [35m1[39m)[33m;[39m
+     [90m 401 |[39m                 }[0m
+
+      at deleteBotMessages (src/telegram/command/system.ts:398:25)
+      at ClearCommandHandler.handle (src/telegram/command/system.ts:507:38)
+      at Object.<anonymous> (src/telegram/command/clear.test.ts:158:9)
+
+    console.error
+      [clear] deleteMessages 失败 (400): Bad Request: not enough rights, 回退逐条删除 1 条
+
+    [0m [90m 396 |[39m             batchOK [33m=[39m body[33m?[39m[33m.[39mok [33m===[39m [36mtrue[39m[33m;[39m
+     [90m 397 |[39m             [36mif[39m ([33m![39mbatchOK) {
+    [31m[1m>[22m[39m[90m 398 |[39m                 console[33m.[39merror([32m`[clear] deleteMessages 失败 (${resp.status}): ${body?.description ?? 'no json body'}, 回退逐条删除 ${chunk.length} 条`[39m)[33m;[39m
+     [90m     |[39m                         [31m[1m^[22m[39m
+     [90m 399 |[39m                 [36mif[39m (resp[33m.[39mstatus [33m===[39m [35m429[39m) {
+     [90m 400 |[39m                     [36mawait[39m sleepSeconds(body[33m?[39m[33m.[39mparameters[33m?[39m[33m.[39mretry_after [33m?[39m[33m?[39m [35m1[39m)[33m;[39m
+     [90m 401 |[39m                 }[0m
+
+      at deleteBotMessages (src/telegram/command/system.ts:398:25)
+      at ClearCommandHandler.handle (src/telegram/command/system.ts:507:38)
+      at Object.<anonymous> (src/telegram/command/clear.test.ts:191:9)
+
+    console.error
+      [clear] deleteMessage 失败 500 (400): Bad Request: not enough rights
+
+    [0m [90m 374 |[39m             [36mreturn[39m [36mtrue[39m[33m;[39m
+     [90m 375 |[39m         }
+    [31m[1m>[22m[39m[90m 376 |[39m         console[33m.[39merror([32m`[clear] deleteMessage 失败 ${messageId} (${resp.status}): ${body?.description ?? 'no json body'}`[39m)[33m;[39m
+     [90m     |[39m                 [31m[1m^[22m[39m
+     [90m 377 |[39m         [36mreturn[39m [36mfalse[39m[33m;[39m
+     [90m 378 |[39m     } [36mcatch[39m (e) {
+     [90m 379 |[39m         console[33m.[39merror([32m`[clear] deleteMessage 异常 ${messageId}:`[39m[33m,[39m e)[33m;[39m[0m
+
+      at deleteOneMessage (src/telegram/command/system.ts:376:17)
+      at ClearCommandHandler.handle (src/telegram/command/system.ts:513:13)
+      at Object.<anonymous> (src/telegram/command/clear.test.ts:191:9)
+
+PASS src/telegram/handler/image-edit.test.ts (9.803 s)
+  ● Console
+
+    console.error
+      [image-edit] 底图下载失败, 跳过: file_bad Error: 下载图片失败: HTTP 404
+          at downloadImageBlob (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\chat\index.ts:141:19)
+          at E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\handler\image-edit.ts:55:32
+          at async Promise.all (index 1)
+          at action (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\handler\image-edit.ts:53:36)
+          at withPending (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\pending.ts:47:16)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\handler\image-edit.test.ts:268:24)
+
+    [0m [90m 55 |[39m                         [36mreturn[39m [36mawait[39m downloadImageBlob(id[33m,[39m context)[33m;[39m
+     [90m 56 |[39m                     } [36mcatch[39m (e) {
+    [31m[1m>[22m[39m[90m 57 |[39m                         console[33m.[39merror([32m`[image-edit] 底图下载失败, 跳过: ${id}`[39m[33m,[39m e)[33m;[39m
+     [90m    |[39m                                 [31m[1m^[22m[39m
+     [90m 58 |[39m                         [36mreturn[39m [36mnull[39m[33m;[39m
+     [90m 59 |[39m                     }
+     [90m 60 |[39m                 }))[33m;[39m[0m
+
+      at src/telegram/handler/image-edit.ts:57:33
+          at async Promise.all (index 1)
+      at action (src/telegram/handler/image-edit.ts:53:36)
+      at withPending (src/telegram/pending.ts:47:16)
+      at Object.<anonymous> (src/telegram/handler/image-edit.test.ts:268:24)
+
+PASS src/agent/chat.test.ts
+PASS src/telegram/command/av/index.test.ts (10.032 s)
+PASS src/telegram/chat/index.test.ts
+PASS src/agent/openai-image.test.ts
+PASS src/utils/markdown/index.test.ts
+PASS src/telegram/chat/image-diagnostics.test.ts
+  ● Console
+
+    console.error
+      renderOpenAIMessage: skip image due to fetch failure Error: fetch image failed: 404
+          at fetchImage (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\utils\image\index.ts:16:19)
+          at processTicksAndRejections (node:internal/process/task_queues:95:5)
+
+    [0m [90m 64 |[39m                                     [90m// 旧实现只打一行日志就丢弃图片, 用户完全无感知,[39m
+     [90m 65 |[39m                                     [90m// 表现为"模型好像不记得我发过的图片"。这里上报失败, 由上层提示用户。[39m
+    [31m[1m>[22m[39m[90m 66 |[39m                                     console[33m.[39merror([32m'renderOpenAIMessage: skip image due to fetch failure'[39m[33m,[39m e)[33m;[39m
+     [90m    |[39m                                             [31m[1m^[22m[39m
+     [90m 67 |[39m                                     onImageRender[33m?[39m[33m.[39m({
+     [90m 68 |[39m                                         source[33m:[39m isCurrent [33m?[39m [32m'current'[39m [33m:[39m [32m'history'[39m[33m,[39m
+     [90m 69 |[39m                                         ok[33m:[39m [36mfalse[39m[33m,[39m[0m
+
+      at renderOpenAIMessage (src/agent/openai_compatibility.ts:66:45)
+          at async Promise.all (index 0)
+      at renderOpenAIMessages (src/agent/openai_compatibility.ts:101:22)
+      at OpenAI.request (src/agent/openai.ts:89:34)
+      at requestChatTurn (src/agent/chat.ts:149:33)
+      at chatWithMessage (src/telegram/chat/index.ts:80:47)
+      at Object.<anonymous> (src/telegram/chat/image-diagnostics.test.ts:137:9)
+
+    console.error
+      renderOpenAIMessage: skip image due to fetch failure Error: fetch image failed: 404
+          at fetchImage (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\utils\image\index.ts:16:19)
+
+    [0m [90m 64 |[39m                                     [90m// 旧实现只打一行日志就丢弃图片, 用户完全无感知,[39m
+     [90m 65 |[39m                                     [90m// 表现为"模型好像不记得我发过的图片"。这里上报失败, 由上层提示用户。[39m
+    [31m[1m>[22m[39m[90m 66 |[39m                                     console[33m.[39merror([32m'renderOpenAIMessage: skip image due to fetch failure'[39m[33m,[39m e)[33m;[39m
+     [90m    |[39m                                             [31m[1m^[22m[39m
+     [90m 67 |[39m                                     onImageRender[33m?[39m[33m.[39m({
+     [90m 68 |[39m                                         source[33m:[39m isCurrent [33m?[39m [32m'current'[39m [33m:[39m [32m'history'[39m[33m,[39m
+     [90m 69 |[39m                                         ok[33m:[39m [36mfalse[39m[33m,[39m[0m
+
+      at renderOpenAIMessage (src/agent/openai_compatibility.ts:66:45)
+          at async Promise.all (index 0)
+      at renderOpenAIMessages (src/agent/openai_compatibility.ts:101:22)
+      at OpenAI.request (src/agent/openai.ts:89:34)
+      at requestChatTurn (src/agent/chat.ts:149:33)
+      at chatWithMessage (src/telegram/chat/index.ts:80:47)
+      at Object.<anonymous> (src/telegram/chat/image-diagnostics.test.ts:161:9)
+
+    console.error
+      extractImageURL failed: Error: getFile timeout
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\chat\image-diagnostics.test.ts:181:39)
+          at Promise.finally.completed (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:1557:28)
+          at new Promise (<anonymous>)
+          at callAsyncCircusFn (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:1497:10)
+          at _callCircusTest (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:1007:40)
+          at _runTest (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:947:3)
+          at E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:849:7
+          at _runTestsForDescribeBlock (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:862:11)
+          at _runTestsForDescribeBlock (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:857:11)
+          at run (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:761:3)
+          at runAndTransformResultsToJestFormat (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:1918:21)
+          at jestAdapter (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\runner.js:101:19)
+          at runTestInternal (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-runner@30.2.0_supports-color@10.2.2\node_modules\jest-runner\build\testWorker.js:275:16)
+          at runTest (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-runner@30.2.0_supports-color@10.2.2\node_modules\jest-runner\build\testWorker.js:343:7)
+          at Object.worker (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-runner@30.2.0_supports-color@10.2.2\node_modules\jest-runner\build\testWorker.js:497:12)
+
+    [0m [90m 169 |[39m         [36mreturn[39m [33mURL[39m[33m.[39mparse([32m`${ENV.TELEGRAM_API_DOMAIN}/file/bot${context.SHARE_CONTEXT.botToken}/${filePath}`[39m)[33m;[39m
+     [90m 170 |[39m     } [36mcatch[39m (e) {
+    [31m[1m>[22m[39m[90m 171 |[39m         console[33m.[39merror([32m'extractImageURL failed:'[39m[33m,[39m e)[33m;[39m
+     [90m     |[39m                 [31m[1m^[22m[39m
+     [90m 172 |[39m         [36mreturn[39m [36mnull[39m[33m;[39m
+     [90m 173 |[39m     } [36mfinally[39m {
+     [90m 174 |[39m         [36mif[39m (timeoutID) {[0m
+
+      at extractImageURL (src/telegram/chat/index.ts:171:17)
+          at async Promise.all (index 0)
+      at extractUserMessage (src/telegram/chat/index.ts:434:11)
+      at Object.<anonymous> (src/telegram/chat/image-diagnostics.test.ts:183:59)
+
+    console.error
+      renderOpenAIMessage: skip image due to fetch failure Error: fetch image failed: 404
+          at fetchImage (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\utils\image\index.ts:16:19)
+
+    [0m [90m 64 |[39m                                     [90m// 旧实现只打一行日志就丢弃图片, 用户完全无感知,[39m
+     [90m 65 |[39m                                     [90m// 表现为"模型好像不记得我发过的图片"。这里上报失败, 由上层提示用户。[39m
+    [31m[1m>[22m[39m[90m 66 |[39m                                     console[33m.[39merror([32m'renderOpenAIMessage: skip image due to fetch failure'[39m[33m,[39m e)[33m;[39m
+     [90m    |[39m                                             [31m[1m^[22m[39m
+     [90m 67 |[39m                                     onImageRender[33m?[39m[33m.[39m({
+     [90m 68 |[39m                                         source[33m:[39m isCurrent [33m?[39m [32m'current'[39m [33m:[39m [32m'history'[39m[33m,[39m
+     [90m 69 |[39m                                         ok[33m:[39m [36mfalse[39m[33m,[39m[0m
+
+      at renderOpenAIMessage (src/agent/openai_compatibility.ts:66:45)
+          at async Promise.all (index 0)
+      at renderOpenAIMessages (src/agent/openai_compatibility.ts:101:22)
+      at OpenAI.request (src/agent/openai.ts:89:34)
+      at requestChatTurn (src/agent/chat.ts:149:33)
+      at requestCompletionsFromLLM (src/agent/chat.ts:177:35)
+      at Object.<anonymous> (src/telegram/chat/image-diagnostics.test.ts:209:9)
+
+PASS src/agent/openai.test.ts
+PASS src/utils/markdown/structure.test.ts
+PASS src/telegram/handler/group.test.ts
+PASS src/telegram/command/av/card.test.ts
+PASS src/telegram/sender/render.test.ts
+PASS src/telegram/companion/companion.test.ts
+  ● Console
+
+    console.error
+      [companion] 候选认领或静音状态读取失败，停止本次主动调度: Error: KV unavailable
+          at Object.config_1.ENV.DATABASE.put (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\companion.test.ts:90:44)
+          at claimMessage (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\handler\dedup.ts:38:24)
+          at CompanionRouter.handle (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\index.ts:34:33)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\companion.test.ts:91:5)
+
+    [0m [90m 38 |[39m             } [36mcatch[39m (e) {
+     [90m 39 |[39m                 [36mif[39m (e [36minstanceof[39m [33mStopMessageHandling[39m) [36mthrow[39m e[33m;[39m
+    [31m[1m>[22m[39m[90m 40 |[39m                 console[33m.[39merror([32m'[companion] 候选认领或静音状态读取失败，停止本次主动调度:'[39m[33m,[39m e)[33m;[39m
+     [90m    |[39m                         [31m[1m^[22m[39m
+     [90m 41 |[39m                 [36mthrow[39m [36mnew[39m [33mStopMessageHandling[39m([32m'Companion claim failed'[39m)[33m;[39m
+     [90m 42 |[39m             } [36mfinally[39m {
+     [90m 43 |[39m                 pending[33m.[39mfinish()[33m;[39m[0m
+
+      at CompanionRouter.handle (src/telegram/companion/index.ts:40:25)
+      at Object.<anonymous> (src/telegram/companion/companion.test.ts:91:5)
+
+    console.log
+      [companion] { cancel_reason: 'human_reply' }
+
+      at cancelProactive (src/telegram/companion/scheduler.ts:123:13)
+
+    console.log
+      [companion] { cancel_reason: 'mute' }
+
+      at cancelProactive (src/telegram/companion/scheduler.ts:123:13)
+
+    console.log
+      [companion] { cancel_reason: 'mentioned' }
+
+      at cancelProactive (src/telegram/companion/scheduler.ts:123:13)
+
+PASS src/telegram/pending.test.ts
+  ● Console
+
+    console.warn
+      [pending] 占位消息发送失败: 400
+
+    [0m [90m 106 |[39m             })[33m;[39m
+     [90m 107 |[39m             [36mif[39m ([33m![39mresp[33m.[39mok) {
+    [31m[1m>[22m[39m[90m 108 |[39m                 console[33m.[39mwarn([32m'[pending] 占位消息发送失败:'[39m[33m,[39m resp[33m.[39mstatus)[33m;[39m
+     [90m     |[39m                         [31m[1m^[22m[39m
+     [90m 109 |[39m                 [36mreturn[39m[33m;[39m
+     [90m 110 |[39m             }
+     [90m 111 |[39m             [36mconst[39m json [33m=[39m [36mawait[39m resp[33m.[39mjson() [36mas[39m [33mTelegram[39m[33m.[39m[33mResponseWithMessage[39m[33m;[39m[0m
+
+      at PendingStatus.sendPlaceholder (src/telegram/pending.ts:108:25)
+
+PASS src/telegram/handler/handlers.test.ts (11.231 s)
+PASS src/telegram/companion/acceptance.check.test.ts (11.187 s)
+  ● Console
+
+    console.warn
+      [cleanup] 删除 5030 失败 (200):
+
+    [0m [90m 16 |[39m                 [36mcontinue[39m[33m;[39m
+     [90m 17 |[39m             }
+    [31m[1m>[22m[39m[90m 18 |[39m             console[33m.[39mwarn([32m`[cleanup] 删除 ${messageId} 失败 (${response.status}): ${body.description || ''}`[39m)[33m;[39m
+     [90m    |[39m                     [31m[1m^[22m[39m
+     [90m 19 |[39m             [36mreturn[39m [36mfalse[39m[33m;[39m
+     [90m 20 |[39m         } [36mcatch[39m (e) {
+     [90m 21 |[39m             console[33m.[39mwarn([32m`[cleanup] 删除 ${messageId} 异常:`[39m[33m,[39m e)[33m;[39m[0m
+
+      at deleteTransientMessage (src/telegram/cleanup.ts:18:21)
+      at PendingStatus.removePlaceholder (src/telegram/pending.ts:128:14)
+      at PendingStatus.stop (src/telegram/pending.ts:144:9)
+      at withPending (src/telegram/pending.ts:49:9)
+      at handleSystemCommand (src/telegram/command/index.ts:138:16)
+      at handleCommandMessage (src/telegram/command/index.ts:250:30)
+      at CommandHandler.handle (src/telegram/handler/handlers.ts:260:20)
+      at run (src/telegram/companion/acceptance.check.test.ts:71:28)
+      at Object.<anonymous> (src/telegram/companion/acceptance.check.test.ts:213:5)
+
+PASS src/agent/image-history.test.ts
+  ● Console
+
+    console.error
+      renderOpenAIMessage: skip image due to fetch failure Error: fetch image failed: 404
+          at fetchImage (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\utils\image\index.ts:16:19)
+          at processTicksAndRejections (node:internal/process/task_queues:95:5)
+
+    [0m [90m 64 |[39m                                     [90m// 旧实现只打一行日志就丢弃图片, 用户完全无感知,[39m
+     [90m 65 |[39m                                     [90m// 表现为"模型好像不记得我发过的图片"。这里上报失败, 由上层提示用户。[39m
+    [31m[1m>[22m[39m[90m 66 |[39m                                     console[33m.[39merror([32m'renderOpenAIMessage: skip image due to fetch failure'[39m[33m,[39m e)[33m;[39m
+     [90m    |[39m                                             [31m[1m^[22m[39m
+     [90m 67 |[39m                                     onImageRender[33m?[39m[33m.[39m({
+     [90m 68 |[39m                                         source[33m:[39m isCurrent [33m?[39m [32m'current'[39m [33m:[39m [32m'history'[39m[33m,[39m
+     [90m 69 |[39m                                         ok[33m:[39m [36mfalse[39m[33m,[39m[0m
+
+      at renderOpenAIMessage (src/agent/openai_compatibility.ts:66:45)
+          at async Promise.all (index 0)
+      at renderOpenAIMessages (src/agent/openai_compatibility.ts:101:22)
+      at Object.<anonymous> (src/agent/image-history.test.ts:121:26)
+
+PASS src/telegram/companion/v4-regression.test.ts
+
+[bot混入相册]
+这图有问题吗
+[引用讨论串, 按时间从早到晚]
+u: 看看
+u: [图片1]
+
+[quote+相册]
+这是电容鼓包吗
+[引用讨论串, 按时间从早到晚]
+u: 我拍了几张
+u（引用原文）: 电容有点鼓 [图片1]
+u: [图片2]
+
+[混合相册]
+这是什么
+[引用讨论串, 按时间从早到晚]
+张三: 看看这个板子
+李四: [图片1]
+
+[注意] 被引用的是一条多图消息(相册), 但只收到其中 1 张, 其余图片没有送达。回答时不要假设已看到整组。
+PASS src/utils/citation/index.test.ts
+PASS src/telegram/callback_query/system.test.ts
+  ● Console
+
+    console.log
+      Change model: openai gpt-4o-mini
+
+      at ModelChangeCallbackQueryHandler.handle (src/telegram/callback_query/system.ts:256:17)
+
+PASS src/utils/router/index.test.ts
+PASS src/telegram/handler/whitelist.test.ts
+PASS src/telegram/companion/v5-regression.test.ts (11.517 s)
+  ● Console
+
+    console.log
+      [companion] { cancel_reason: 'mute' }
+
+      at cancelProactive (src/telegram/companion/scheduler.ts:123:13)
+
+PASS src/telegram/handler/image-routing.test.ts (11.508 s)
+PASS src/agent/openai_compatibility.test.ts
+PASS src/telegram/callback_query/index.test.ts
+PASS src/config/merger.test.ts
+PASS src/config/context.test.ts
+PASS src/telegram/companion/v3-regression.test.ts
+  ● Console
+
+    console.log
+      [companion] { cancel_reason: 'mute' }
+
+      at cancelProactive (src/telegram/companion/scheduler.ts:123:13)
+
+PASS src/utils/cache/index.test.ts
+PASS src/telegram/command/av/data.test.ts
+PASS src/config/env-merge.test.ts
+PASS src/telegram/chat/generated-images.test.ts
+PASS src/utils/image/index.test.ts
+PASS src/telegram/command/parse.test.ts
+PASS src/agent/utils.test.ts
+PASS src/telegram/command/scope.test.ts
+PASS src/agent/openai-session-cleanup.test.ts
+PASS src/telegram/chat/replyGroup.test.ts
+PASS src/agent/render-messages.test.ts
+PASS src/utils/resp/index.test.ts
+PASS src/telegram/command/help.test.ts
+PASS src/utils/code-block/index.test.ts
+PASS src/telegram/command/t2s-command.test.ts
+PASS src/telegram/polling.test.ts
+PASS src/telegram/handler/dedup.test.ts
+PASS src/agent/openai-timeout.test.ts
+PASS src/telegram/cleanup.test.ts
+  ● Console
+
+    console.warn
+      [cleanup] 删除 101 失败 (429):
+
+    [0m [90m 16 |[39m                 [36mcontinue[39m[33m;[39m
+     [90m 17 |[39m             }
+    [31m[1m>[22m[39m[90m 18 |[39m             console[33m.[39mwarn([32m`[cleanup] 删除 ${messageId} 失败 (${response.status}): ${body.description || ''}`[39m)[33m;[39m
+     [90m    |[39m                     [31m[1m^[22m[39m
+     [90m 19 |[39m             [36mreturn[39m [36mfalse[39m[33m;[39m
+     [90m 20 |[39m         } [36mcatch[39m (e) {
+     [90m 21 |[39m             console[33m.[39mwarn([32m`[cleanup] 删除 ${messageId} 异常:`[39m[33m,[39m e)[33m;[39m[0m
+
+      at deleteTransientMessage (src/telegram/cleanup.ts:18:21)
+      at src/telegram/cleanup.test.ts:26:12
+
+    console.warn
+      [cleanup] 删除 101 失败 (403): Forbidden
+
+    [0m [90m 16 |[39m                 [36mcontinue[39m[33m;[39m
+     [90m 17 |[39m             }
+    [31m[1m>[22m[39m[90m 18 |[39m             console[33m.[39mwarn([32m`[cleanup] 删除 ${messageId} 失败 (${response.status}): ${body.description || ''}`[39m)[33m;[39m
+     [90m    |[39m                     [31m[1m^[22m[39m
+     [90m 19 |[39m             [36mreturn[39m [36mfalse[39m[33m;[39m
+     [90m 20 |[39m         } [36mcatch[39m (e) {
+     [90m 21 |[39m             console[33m.[39mwarn([32m`[cleanup] 删除 ${messageId} 异常:`[39m[33m,[39m e)[33m;[39m[0m
+
+      at deleteTransientMessage (src/telegram/cleanup.ts:18:21)
+      at src/telegram/cleanup.test.ts:26:12
+
+    console.warn
+      [cleanup] 删除 101 失败 (200): Forbidden
+
+    [0m [90m 16 |[39m                 [36mcontinue[39m[33m;[39m
+     [90m 17 |[39m             }
+    [31m[1m>[22m[39m[90m 18 |[39m             console[33m.[39mwarn([32m`[cleanup] 删除 ${messageId} 失败 (${response.status}): ${body.description || ''}`[39m)[33m;[39m
+     [90m    |[39m                     [31m[1m^[22m[39m
+     [90m 19 |[39m             [36mreturn[39m [36mfalse[39m[33m;[39m
+     [90m 20 |[39m         } [36mcatch[39m (e) {
+     [90m 21 |[39m             console[33m.[39mwarn([32m`[cleanup] 删除 ${messageId} 异常:`[39m[33m,[39m e)[33m;[39m[0m
+
+      at deleteTransientMessage (src/telegram/cleanup.ts:18:21)
+      at src/telegram/cleanup.test.ts:26:12
+
+PASS src/agent/image-notices.test.ts
+PASS src/config/env.test.ts
+PASS src/agent/agent.test.ts
+PASS src/route/index.test.ts
+  ● Console
+
+    console.error
+      SyntaxError: Unexpected token 'o', "not json" is not valid JSON
+          at JSON.parse (<anonymous>)
+          at parseJSONFromBytes (node:internal/deps/undici/undici:5880:19)
+          at successSteps (node:internal/deps/undici/undici:5861:27)
+          at fullyReadBody (node:internal/deps/undici/undici:4753:9)
+          at processTicksAndRejections (node:internal/process/task_queues:95:5)
+          at consumeBody (node:internal/deps/undici/undici:5870:7)
+          at telegramWebhook (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\route\index.ts:70:22)
+          at Router.fetch (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\utils\router\index.ts:67:42)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\route\index.test.ts:36:21)
+
+    [0m [90m 71 |[39m         [36mreturn[39m makeResponse200([36mawait[39m handleUpdate(token[33m,[39m body[33m,[39m requestStartedAt))[33m;[39m
+     [90m 72 |[39m     } [36mcatch[39m (e) {
+    [31m[1m>[22m[39m[90m 73 |[39m         console[33m.[39merror(e)[33m;[39m
+     [90m    |[39m                 [31m[1m^[22m[39m
+     [90m 74 |[39m         [36mreturn[39m [36mnew[39m [33mResponse[39m(errorToString(e)[33m,[39m { status[33m:[39m [35m200[39m })[33m;[39m
+     [90m 75 |[39m     }
+     [90m 76 |[39m }[0m
+
+      at telegramWebhook (src/route/index.ts:73:17)
+      at Router.fetch (src/utils/router/index.ts:67:42)
+      at Object.<anonymous> (src/route/index.test.ts:36:21)
+
+PASS src/telegram/handler/paths.test.ts (13.112 s)
+  ● Console
+
+    console.error
+      [sendSplitHtml] chunk 2/2 failed (403), stop
+
+    [0m [90m 312 |[39m             } [36melse[39m {
+     [90m 313 |[39m                 [90m// 某段彻底失败(连纯文本都发不出去): 停止后续, 返回已发的最后一条[39m
+    [31m[1m>[22m[39m[90m 314 |[39m                 console[33m.[39merror([32m`[sendSplitHtml] chunk ${i + 1}/${chunks.length} failed (${resp.status}), stop`[39m)[33m;[39m
+     [90m     |[39m                         [31m[1m^[22m[39m
+     [90m 315 |[39m                 lastResp [33m=[39m resp[33m;[39m
+     [90m 316 |[39m                 [36mbreak[39m[33m;[39m
+     [90m 317 |[39m             }[0m
+
+      at MessageSender.sendSplitHtmlMessage (src/telegram/sender/index.ts:314:25)
+      at MessageSender.sendLongMessageCore (src/telegram/sender/index.ts:459:34)
+      at chatWithMessage (src/telegram/chat/index.ts:101:26)
+      at Update2MessageHandler.handle (src/telegram/handler/handlers.ts:168:26)
+      at handleUpdate (src/telegram/handler/index.ts:114:28)
+      at Object.<anonymous> (src/telegram/handler/paths.test.ts:324:9)
+
+    console.error
+      [sendSplitHtml] chunk 2/2 failed (403), stop
+
+    [0m [90m 312 |[39m             } [36melse[39m {
+     [90m 313 |[39m                 [90m// 某段彻底失败(连纯文本都发不出去): 停止后续, 返回已发的最后一条[39m
+    [31m[1m>[22m[39m[90m 314 |[39m                 console[33m.[39merror([32m`[sendSplitHtml] chunk ${i + 1}/${chunks.length} failed (${resp.status}), stop`[39m)[33m;[39m
+     [90m     |[39m                         [31m[1m^[22m[39m
+     [90m 315 |[39m                 lastResp [33m=[39m resp[33m;[39m
+     [90m 316 |[39m                 [36mbreak[39m[33m;[39m
+     [90m 317 |[39m             }[0m
+
+      at MessageSender.sendSplitHtmlMessage (src/telegram/sender/index.ts:314:25)
+      at MessageSender.sendLongMessageCore (src/telegram/sender/index.ts:459:34)
+      at chatWithMessage (src/telegram/chat/index.ts:101:26)
+      at Update2MessageHandler.handle (src/telegram/handler/handlers.ts:168:26)
+      at handleUpdate (src/telegram/handler/index.ts:114:28)
+      at Object.<anonymous> (src/telegram/handler/paths.test.ts:324:9)
+
+    console.warn
+      [cleanup] 删除 1001 失败 (429): Too Many Requests
+
+    [0m [90m 16 |[39m                 [36mcontinue[39m[33m;[39m
+     [90m 17 |[39m             }
+    [31m[1m>[22m[39m[90m 18 |[39m             console[33m.[39mwarn([32m`[cleanup] 删除 ${messageId} 失败 (${response.status}): ${body.description || ''}`[39m)[33m;[39m
+     [90m    |[39m                     [31m[1m^[22m[39m
+     [90m 19 |[39m             [36mreturn[39m [36mfalse[39m[33m;[39m
+     [90m 20 |[39m         } [36mcatch[39m (e) {
+     [90m 21 |[39m             console[33m.[39mwarn([32m`[cleanup] 删除 ${messageId} 异常:`[39m[33m,[39m e)[33m;[39m[0m
+
+      at deleteTransientMessage (src/telegram/cleanup.ts:18:21)
+      at PendingStatus.removePlaceholder (src/telegram/pending.ts:128:14)
+      at PendingStatus.stop (src/telegram/pending.ts:144:9)
+      at withPending (src/telegram/pending.ts:49:9)
+      at handleSystemCommand (src/telegram/command/index.ts:138:16)
+      at handleCommandMessage (src/telegram/command/index.ts:250:30)
+      at CommandHandler.handle (src/telegram/handler/handlers.ts:260:20)
+      at Update2MessageHandler.handle (src/telegram/handler/handlers.ts:168:26)
+      at handleUpdate (src/telegram/handler/index.ts:114:28)
+      at Object.<anonymous> (src/telegram/handler/paths.test.ts:367:5)
+
+    console.error
+      [diag] handleUpdate 异常: 模拟认领写失败 
+      stack: Error: 模拟认领写失败
+          at Object.config_1.ENV.DATABASE.put (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\handler\paths.test.ts:489:23)
+          at claimMessage (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\handler\dedup.ts:38:24)
+          at OldMessageFilter.handle (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\handler\handlers.ts:211:18)
+          at Update2MessageHandler.handle (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\handler\handlers.ts:168:26)
+          at handleUpdate (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\handler\index.ts:114:28)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\handler\paths.test.ts:495:13)
+
+    [0m [90m 118 |[39m         } [36mcatch[39m (e) {
+     [90m 119 |[39m             [90m// 诊断日志: 记录穿透到顶层的异常, 定位消息处理中断的根因[39m
+    [31m[1m>[22m[39m[90m 120 |[39m             console[33m.[39merror([32m'[diag] handleUpdate 异常:'[39m[33m,[39m (e [36mas[39m [33mError[39m)[33m.[39mmessage[33m,[39m [32m'\nstack:'[39m[33m,[39m (e [36mas[39m [33mError[39m)[33m.[39mstack)[33m;[39m
+     [90m     |[39m                     [31m[1m^[22m[39m
+     [90m 121 |[39m             [36mreturn[39m [36mnew[39m [33mResponse[39m([33mJSON[39m[33m.[39mstringify({
+     [90m 122 |[39m                 message[33m:[39m (e [36mas[39m [33mError[39m)[33m.[39mmessage[33m,[39m
+     [90m 123 |[39m                 stack[33m:[39m (e [36mas[39m [33mError[39m)[33m.[39mstack[33m,[39m[0m
+
+      at handleUpdate (src/telegram/handler/index.ts:120:21)
+      at Object.<anonymous> (src/telegram/handler/paths.test.ts:495:13)
+
+PASS src/telegram/command/system-image.test.ts (14.765 s)
+  ● Console
+
+    console.error
+      [image] 无法登记生成图: TypeError: Cannot read properties of null (reading 'put')
+          at recordGeneratedImage (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\chat\generated-images.ts:14:32)
+          at processTicksAndRejections (node:internal/process/task_queues:95:5)
+          at ImgCommandHandler.handle (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system.ts:135:13)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system-image.test.ts:160:24)
+
+    [0m [90m 14 |[39m             [36mawait[39m [33mENV[39m[33m.[39m[33mDATABASE[39m[33m.[39mput(keyOf(context[33m,[39m message[33m.[39mchat[33m.[39mid[33m,[39m body[33m.[39mresult[33m.[39mmessage_id)[33m,[39m [32m'1'[39m)[33m;[39m
+     [90m 15 |[39m         }
+    [31m[1m>[22m[39m[90m 16 |[39m     } [36mcatch[39m (e) { console[33m.[39merror([32m'[image] 无法登记生成图:'[39m[33m,[39m e)[33m;[39m }
+     [90m    |[39m                           [31m[1m^[22m[39m
+     [90m 17 |[39m }
+     [90m 18 |[39m
+     [90m 19 |[39m [36mexport[39m [36masync[39m [36mfunction[39m isGeneratedImage(message[33m:[39m [33mTelegram[39m[33m.[39m[33mMessage[39m[33m,[39m context[33m:[39m [33mWorkerContext[39m)[33m:[39m [33mPromise[39m[33m<[39m[33mboolean[39m[33m>[39m {[0m
+
+      at recordGeneratedImage (src/telegram/chat/generated-images.ts:16:27)
+      at ImgCommandHandler.handle (src/telegram/command/system.ts:135:13)
+      at Object.<anonymous> (src/telegram/command/system-image.test.ts:160:24)
+
+    console.error
+      [image] 无法登记生成图: TypeError: Cannot read properties of null (reading 'put')
+          at recordGeneratedImage (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\chat\generated-images.ts:14:32)
+          at processTicksAndRejections (node:internal/process/task_queues:95:5)
+          at ImgCommandHandler.handle (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system.ts:135:13)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system-image.test.ts:175:9)
+
+    [0m [90m 14 |[39m             [36mawait[39m [33mENV[39m[33m.[39m[33mDATABASE[39m[33m.[39mput(keyOf(context[33m,[39m message[33m.[39mchat[33m.[39mid[33m,[39m body[33m.[39mresult[33m.[39mmessage_id)[33m,[39m [32m'1'[39m)[33m;[39m
+     [90m 15 |[39m         }
+    [31m[1m>[22m[39m[90m 16 |[39m     } [36mcatch[39m (e) { console[33m.[39merror([32m'[image] 无法登记生成图:'[39m[33m,[39m e)[33m;[39m }
+     [90m    |[39m                           [31m[1m^[22m[39m
+     [90m 17 |[39m }
+     [90m 18 |[39m
+     [90m 19 |[39m [36mexport[39m [36masync[39m [36mfunction[39m isGeneratedImage(message[33m:[39m [33mTelegram[39m[33m.[39m[33mMessage[39m[33m,[39m context[33m:[39m [33mWorkerContext[39m)[33m:[39m [33mPromise[39m[33m<[39m[33mboolean[39m[33m>[39m {[0m
+
+      at recordGeneratedImage (src/telegram/chat/generated-images.ts:16:27)
+      at ImgCommandHandler.handle (src/telegram/command/system.ts:135:13)
+      at Object.<anonymous> (src/telegram/command/system-image.test.ts:175:9)
+
+    console.error
+      [image] 无法登记生成图: TypeError: Cannot read properties of null (reading 'put')
+          at recordGeneratedImage (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\chat\generated-images.ts:14:32)
+          at processTicksAndRejections (node:internal/process/task_queues:95:5)
+          at ImgCommandHandler.handle (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system.ts:135:13)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system-image.test.ts:183:9)
+
+    [0m [90m 14 |[39m             [36mawait[39m [33mENV[39m[33m.[39m[33mDATABASE[39m[33m.[39mput(keyOf(context[33m,[39m message[33m.[39mchat[33m.[39mid[33m,[39m body[33m.[39mresult[33m.[39mmessage_id)[33m,[39m [32m'1'[39m)[33m;[39m
+     [90m 15 |[39m         }
+    [31m[1m>[22m[39m[90m 16 |[39m     } [36mcatch[39m (e) { console[33m.[39merror([32m'[image] 无法登记生成图:'[39m[33m,[39m e)[33m;[39m }
+     [90m    |[39m                           [31m[1m^[22m[39m
+     [90m 17 |[39m }
+     [90m 18 |[39m
+     [90m 19 |[39m [36mexport[39m [36masync[39m [36mfunction[39m isGeneratedImage(message[33m:[39m [33mTelegram[39m[33m.[39m[33mMessage[39m[33m,[39m context[33m:[39m [33mWorkerContext[39m)[33m:[39m [33mPromise[39m[33m<[39m[33mboolean[39m[33m>[39m {[0m
+
+      at recordGeneratedImage (src/telegram/chat/generated-images.ts:16:27)
+      at ImgCommandHandler.handle (src/telegram/command/system.ts:135:13)
+      at Object.<anonymous> (src/telegram/command/system-image.test.ts:183:9)
+
+    console.error
+      [image] 无法登记生成图: TypeError: Cannot read properties of null (reading 'put')
+          at recordGeneratedImage (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\chat\generated-images.ts:14:32)
+          at processTicksAndRejections (node:internal/process/task_queues:95:5)
+          at ImgCommandHandler.handle (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system.ts:135:13)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system-image.test.ts:199:9)
+
+    [0m [90m 14 |[39m             [36mawait[39m [33mENV[39m[33m.[39m[33mDATABASE[39m[33m.[39mput(keyOf(context[33m,[39m message[33m.[39mchat[33m.[39mid[33m,[39m body[33m.[39mresult[33m.[39mmessage_id)[33m,[39m [32m'1'[39m)[33m;[39m
+     [90m 15 |[39m         }
+    [31m[1m>[22m[39m[90m 16 |[39m     } [36mcatch[39m (e) { console[33m.[39merror([32m'[image] 无法登记生成图:'[39m[33m,[39m e)[33m;[39m }
+     [90m    |[39m                           [31m[1m^[22m[39m
+     [90m 17 |[39m }
+     [90m 18 |[39m
+     [90m 19 |[39m [36mexport[39m [36masync[39m [36mfunction[39m isGeneratedImage(message[33m:[39m [33mTelegram[39m[33m.[39m[33mMessage[39m[33m,[39m context[33m:[39m [33mWorkerContext[39m)[33m:[39m [33mPromise[39m[33m<[39m[33mboolean[39m[33m>[39m {[0m
+
+      at recordGeneratedImage (src/telegram/chat/generated-images.ts:16:27)
+      at ImgCommandHandler.handle (src/telegram/command/system.ts:135:13)
+      at Object.<anonymous> (src/telegram/command/system-image.test.ts:199:9)
+
+    console.error
+      [image] 无法登记生成图: TypeError: Cannot read properties of null (reading 'put')
+          at recordGeneratedImage (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\chat\generated-images.ts:14:32)
+          at processTicksAndRejections (node:internal/process/task_queues:95:5)
+          at ImgCommandHandler.handle (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system.ts:135:13)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system-image.test.ts:207:9)
+
+    [0m [90m 14 |[39m             [36mawait[39m [33mENV[39m[33m.[39m[33mDATABASE[39m[33m.[39mput(keyOf(context[33m,[39m message[33m.[39mchat[33m.[39mid[33m,[39m body[33m.[39mresult[33m.[39mmessage_id)[33m,[39m [32m'1'[39m)[33m;[39m
+     [90m 15 |[39m         }
+    [31m[1m>[22m[39m[90m 16 |[39m     } [36mcatch[39m (e) { console[33m.[39merror([32m'[image] 无法登记生成图:'[39m[33m,[39m e)[33m;[39m }
+     [90m    |[39m                           [31m[1m^[22m[39m
+     [90m 17 |[39m }
+     [90m 18 |[39m
+     [90m 19 |[39m [36mexport[39m [36masync[39m [36mfunction[39m isGeneratedImage(message[33m:[39m [33mTelegram[39m[33m.[39m[33mMessage[39m[33m,[39m context[33m:[39m [33mWorkerContext[39m)[33m:[39m [33mPromise[39m[33m<[39m[33mboolean[39m[33m>[39m {[0m
+
+      at recordGeneratedImage (src/telegram/chat/generated-images.ts:16:27)
+      at ImgCommandHandler.handle (src/telegram/command/system.ts:135:13)
+      at Object.<anonymous> (src/telegram/command/system-image.test.ts:207:9)
+
+    console.error
+      [img] 底图下载失败, 跳过: file_bad Error: 下载图片失败: HTTP 404
+          at downloadImageBlob (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\chat\index.ts:141:19)
+          at processTicksAndRejections (node:internal/process/task_queues:95:5)
+          at E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system.ts:114:32
+          at async Promise.all (index 2)
+          at generate (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system.ts:112:36)
+          at ImgCommandHandler.handle (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system.ts:133:78)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system-image.test.ts:270:24)
+
+    [0m [90m 114 |[39m                         [36mreturn[39m [36mawait[39m downloadImageBlob(fileId[33m,[39m context)[33m;[39m
+     [90m 115 |[39m                     } [36mcatch[39m (e) {
+    [31m[1m>[22m[39m[90m 116 |[39m                         console[33m.[39merror([32m`[img] 底图下载失败, 跳过: ${fileId}`[39m[33m,[39m e)[33m;[39m
+     [90m     |[39m                                 [31m[1m^[22m[39m
+     [90m 117 |[39m                         [36mreturn[39m [36mnull[39m[33m;[39m
+     [90m 118 |[39m                     }
+     [90m 119 |[39m                 }))[33m;[39m[0m
+
+      at src/telegram/command/system.ts:116:33
+          at async Promise.all (index 2)
+      at generate (src/telegram/command/system.ts:112:36)
+      at ImgCommandHandler.handle (src/telegram/command/system.ts:133:78)
+      at Object.<anonymous> (src/telegram/command/system-image.test.ts:270:24)
+
+    console.error
+      [image] 无法登记生成图: TypeError: Cannot read properties of null (reading 'put')
+          at recordGeneratedImage (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\chat\generated-images.ts:14:32)
+          at processTicksAndRejections (node:internal/process/task_queues:95:5)
+          at ImgCommandHandler.handle (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system.ts:135:13)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system-image.test.ts:270:24)
+
+    [0m [90m 14 |[39m             [36mawait[39m [33mENV[39m[33m.[39m[33mDATABASE[39m[33m.[39mput(keyOf(context[33m,[39m message[33m.[39mchat[33m.[39mid[33m,[39m body[33m.[39mresult[33m.[39mmessage_id)[33m,[39m [32m'1'[39m)[33m;[39m
+     [90m 15 |[39m         }
+    [31m[1m>[22m[39m[90m 16 |[39m     } [36mcatch[39m (e) { console[33m.[39merror([32m'[image] 无法登记生成图:'[39m[33m,[39m e)[33m;[39m }
+     [90m    |[39m                           [31m[1m^[22m[39m
+     [90m 17 |[39m }
+     [90m 18 |[39m
+     [90m 19 |[39m [36mexport[39m [36masync[39m [36mfunction[39m isGeneratedImage(message[33m:[39m [33mTelegram[39m[33m.[39m[33mMessage[39m[33m,[39m context[33m:[39m [33mWorkerContext[39m)[33m:[39m [33mPromise[39m[33m<[39m[33mboolean[39m[33m>[39m {[0m
+
+      at recordGeneratedImage (src/telegram/chat/generated-images.ts:16:27)
+      at ImgCommandHandler.handle (src/telegram/command/system.ts:135:13)
+      at Object.<anonymous> (src/telegram/command/system-image.test.ts:270:24)
+
+    console.error
+      [img] 底图下载失败, 跳过: file_a Error: 下载图片失败: HTTP 404
+          at downloadImageBlob (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\chat\index.ts:141:19)
+          at processTicksAndRejections (node:internal/process/task_queues:95:5)
+          at E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system.ts:114:32
+          at async Promise.all (index 0)
+          at generate (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system.ts:112:36)
+          at ImgCommandHandler.handle (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system.ts:133:78)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system-image.test.ts:290:9)
+
+    [0m [90m 114 |[39m                         [36mreturn[39m [36mawait[39m downloadImageBlob(fileId[33m,[39m context)[33m;[39m
+     [90m 115 |[39m                     } [36mcatch[39m (e) {
+    [31m[1m>[22m[39m[90m 116 |[39m                         console[33m.[39merror([32m`[img] 底图下载失败, 跳过: ${fileId}`[39m[33m,[39m e)[33m;[39m
+     [90m     |[39m                                 [31m[1m^[22m[39m
+     [90m 117 |[39m                         [36mreturn[39m [36mnull[39m[33m;[39m
+     [90m 118 |[39m                     }
+     [90m 119 |[39m                 }))[33m;[39m[0m
+
+      at src/telegram/command/system.ts:116:33
+          at async Promise.all (index 0)
+      at generate (src/telegram/command/system.ts:112:36)
+      at ImgCommandHandler.handle (src/telegram/command/system.ts:133:78)
+      at Object.<anonymous> (src/telegram/command/system-image.test.ts:290:9)
+
+    console.error
+      [image] 无法登记生成图: TypeError: Cannot read properties of null (reading 'put')
+          at recordGeneratedImage (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\chat\generated-images.ts:14:32)
+          at processTicksAndRejections (node:internal/process/task_queues:95:5)
+          at ImgCommandHandler.handle (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system.ts:135:13)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system-image.test.ts:329:9)
+
+    [0m [90m 14 |[39m             [36mawait[39m [33mENV[39m[33m.[39m[33mDATABASE[39m[33m.[39mput(keyOf(context[33m,[39m message[33m.[39mchat[33m.[39mid[33m,[39m body[33m.[39mresult[33m.[39mmessage_id)[33m,[39m [32m'1'[39m)[33m;[39m
+     [90m 15 |[39m         }
+    [31m[1m>[22m[39m[90m 16 |[39m     } [36mcatch[39m (e) { console[33m.[39merror([32m'[image] 无法登记生成图:'[39m[33m,[39m e)[33m;[39m }
+     [90m    |[39m                           [31m[1m^[22m[39m
+     [90m 17 |[39m }
+     [90m 18 |[39m
+     [90m 19 |[39m [36mexport[39m [36masync[39m [36mfunction[39m isGeneratedImage(message[33m:[39m [33mTelegram[39m[33m.[39m[33mMessage[39m[33m,[39m context[33m:[39m [33mWorkerContext[39m)[33m:[39m [33mPromise[39m[33m<[39m[33mboolean[39m[33m>[39m {[0m
+
+      at recordGeneratedImage (src/telegram/chat/generated-images.ts:16:27)
+      at ImgCommandHandler.handle (src/telegram/command/system.ts:135:13)
+      at Object.<anonymous> (src/telegram/command/system-image.test.ts:329:9)
+
+    console.error
+      [image] 无法登记生成图: TypeError: Cannot read properties of null (reading 'put')
+          at recordGeneratedImage (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\chat\generated-images.ts:14:32)
+          at processTicksAndRejections (node:internal/process/task_queues:95:5)
+          at GenerateImageCommandHandler.handle (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system.ts:135:13)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system-image.test.ts:333:9)
+
+    [0m [90m 14 |[39m             [36mawait[39m [33mENV[39m[33m.[39m[33mDATABASE[39m[33m.[39mput(keyOf(context[33m,[39m message[33m.[39mchat[33m.[39mid[33m,[39m body[33m.[39mresult[33m.[39mmessage_id)[33m,[39m [32m'1'[39m)[33m;[39m
+     [90m 15 |[39m         }
+    [31m[1m>[22m[39m[90m 16 |[39m     } [36mcatch[39m (e) { console[33m.[39merror([32m'[image] 无法登记生成图:'[39m[33m,[39m e)[33m;[39m }
+     [90m    |[39m                           [31m[1m^[22m[39m
+     [90m 17 |[39m }
+     [90m 18 |[39m
+     [90m 19 |[39m [36mexport[39m [36masync[39m [36mfunction[39m isGeneratedImage(message[33m:[39m [33mTelegram[39m[33m.[39m[33mMessage[39m[33m,[39m context[33m:[39m [33mWorkerContext[39m)[33m:[39m [33mPromise[39m[33m<[39m[33mboolean[39m[33m>[39m {[0m
+
+      at recordGeneratedImage (src/telegram/chat/generated-images.ts:16:27)
+      at GenerateImageCommandHandler.handle (src/telegram/command/system.ts:135:13)
+      at Object.<anonymous> (src/telegram/command/system-image.test.ts:333:9)
+
+    console.error
+      [image] 无法登记生成图: TypeError: Cannot read properties of null (reading 'put')
+          at recordGeneratedImage (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\chat\generated-images.ts:14:32)
+          at ImgCommandHandler.handle (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system.ts:135:13)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system-image.test.ts:376:9)
+
+    [0m [90m 14 |[39m             [36mawait[39m [33mENV[39m[33m.[39m[33mDATABASE[39m[33m.[39mput(keyOf(context[33m,[39m message[33m.[39mchat[33m.[39mid[33m,[39m body[33m.[39mresult[33m.[39mmessage_id)[33m,[39m [32m'1'[39m)[33m;[39m
+     [90m 15 |[39m         }
+    [31m[1m>[22m[39m[90m 16 |[39m     } [36mcatch[39m (e) { console[33m.[39merror([32m'[image] 无法登记生成图:'[39m[33m,[39m e)[33m;[39m }
+     [90m    |[39m                           [31m[1m^[22m[39m
+     [90m 17 |[39m }
+     [90m 18 |[39m
+     [90m 19 |[39m [36mexport[39m [36masync[39m [36mfunction[39m isGeneratedImage(message[33m:[39m [33mTelegram[39m[33m.[39m[33mMessage[39m[33m,[39m context[33m:[39m [33mWorkerContext[39m)[33m:[39m [33mPromise[39m[33m<[39m[33mboolean[39m[33m>[39m {[0m
+
+      at recordGeneratedImage (src/telegram/chat/generated-images.ts:16:27)
+      at ImgCommandHandler.handle (src/telegram/command/system.ts:135:13)
+      at Object.<anonymous> (src/telegram/command/system-image.test.ts:376:9)
+
+    console.error
+      [image] 无法登记生成图: TypeError: Cannot read properties of null (reading 'put')
+          at recordGeneratedImage (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\chat\generated-images.ts:14:32)
+          at ImgCommandHandler.handle (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system.ts:135:13)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system-image.test.ts:389:9)
+
+    [0m [90m 14 |[39m             [36mawait[39m [33mENV[39m[33m.[39m[33mDATABASE[39m[33m.[39mput(keyOf(context[33m,[39m message[33m.[39mchat[33m.[39mid[33m,[39m body[33m.[39mresult[33m.[39mmessage_id)[33m,[39m [32m'1'[39m)[33m;[39m
+     [90m 15 |[39m         }
+    [31m[1m>[22m[39m[90m 16 |[39m     } [36mcatch[39m (e) { console[33m.[39merror([32m'[image] 无法登记生成图:'[39m[33m,[39m e)[33m;[39m }
+     [90m    |[39m                           [31m[1m^[22m[39m
+     [90m 17 |[39m }
+     [90m 18 |[39m
+     [90m 19 |[39m [36mexport[39m [36masync[39m [36mfunction[39m isGeneratedImage(message[33m:[39m [33mTelegram[39m[33m.[39m[33mMessage[39m[33m,[39m context[33m:[39m [33mWorkerContext[39m)[33m:[39m [33mPromise[39m[33m<[39m[33mboolean[39m[33m>[39m {[0m
+
+      at recordGeneratedImage (src/telegram/chat/generated-images.ts:16:27)
+      at ImgCommandHandler.handle (src/telegram/command/system.ts:135:13)
+      at Object.<anonymous> (src/telegram/command/system-image.test.ts:389:9)
+
+    console.error
+      [image] 无法登记生成图: TypeError: Cannot read properties of null (reading 'put')
+          at recordGeneratedImage (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\chat\generated-images.ts:14:32)
+          at ImgCommandHandler.handle (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system.ts:135:13)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system-image.test.ts:408:9)
+
+    [0m [90m 14 |[39m             [36mawait[39m [33mENV[39m[33m.[39m[33mDATABASE[39m[33m.[39mput(keyOf(context[33m,[39m message[33m.[39mchat[33m.[39mid[33m,[39m body[33m.[39mresult[33m.[39mmessage_id)[33m,[39m [32m'1'[39m)[33m;[39m
+     [90m 15 |[39m         }
+    [31m[1m>[22m[39m[90m 16 |[39m     } [36mcatch[39m (e) { console[33m.[39merror([32m'[image] 无法登记生成图:'[39m[33m,[39m e)[33m;[39m }
+     [90m    |[39m                           [31m[1m^[22m[39m
+     [90m 17 |[39m }
+     [90m 18 |[39m
+     [90m 19 |[39m [36mexport[39m [36masync[39m [36mfunction[39m isGeneratedImage(message[33m:[39m [33mTelegram[39m[33m.[39m[33mMessage[39m[33m,[39m context[33m:[39m [33mWorkerContext[39m)[33m:[39m [33mPromise[39m[33m<[39m[33mboolean[39m[33m>[39m {[0m
+
+      at recordGeneratedImage (src/telegram/chat/generated-images.ts:16:27)
+      at ImgCommandHandler.handle (src/telegram/command/system.ts:135:13)
+      at Object.<anonymous> (src/telegram/command/system-image.test.ts:408:9)
+
+    console.error
+      [image] 无法登记生成图: TypeError: Cannot read properties of null (reading 'put')
+          at recordGeneratedImage (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\chat\generated-images.ts:14:32)
+          at ImgCommandHandler.handle (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system.ts:135:13)
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system-image.test.ts:419:9)
+
+    [0m [90m 14 |[39m             [36mawait[39m [33mENV[39m[33m.[39m[33mDATABASE[39m[33m.[39mput(keyOf(context[33m,[39m message[33m.[39mchat[33m.[39mid[33m,[39m body[33m.[39mresult[33m.[39mmessage_id)[33m,[39m [32m'1'[39m)[33m;[39m
+     [90m 15 |[39m         }
+    [31m[1m>[22m[39m[90m 16 |[39m     } [36mcatch[39m (e) { console[33m.[39merror([32m'[image] 无法登记生成图:'[39m[33m,[39m e)[33m;[39m }
+     [90m    |[39m                           [31m[1m^[22m[39m
+     [90m 17 |[39m }
+     [90m 18 |[39m
+     [90m 19 |[39m [36mexport[39m [36masync[39m [36mfunction[39m isGeneratedImage(message[33m:[39m [33mTelegram[39m[33m.[39m[33mMessage[39m[33m,[39m context[33m:[39m [33mWorkerContext[39m)[33m:[39m [33mPromise[39m[33m<[39m[33mboolean[39m[33m>[39m {[0m
+
+      at recordGeneratedImage (src/telegram/chat/generated-images.ts:16:27)
+      at ImgCommandHandler.handle (src/telegram/command/system.ts:135:13)
+      at Object.<anonymous> (src/telegram/command/system-image.test.ts:419:9)
+
+PASS src/telegram/chat/media-group.test.ts (17.43 s)
+  ● Console
+
+    console.error
+      extractImageURL failed: Error: getFile 失败
+          at Object.<anonymous> (E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\chat\media-group.test.ts:865:43)
+          at Promise.finally.completed (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:1557:28)
+          at new Promise (<anonymous>)
+          at callAsyncCircusFn (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:1497:10)
+          at _callCircusTest (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:1007:40)
+          at _runTest (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:947:3)
+          at E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:849:7
+          at _runTestsForDescribeBlock (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:862:11)
+          at _runTestsForDescribeBlock (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:857:11)
+          at run (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:761:3)
+          at runAndTransformResultsToJestFormat (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\jestAdapterInit.js:1918:21)
+          at jestAdapter (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-circus@30.2.0_supports-color@10.2.2\node_modules\jest-circus\build\runner.js:101:19)
+          at runTestInternal (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-runner@30.2.0_supports-color@10.2.2\node_modules\jest-runner\build\testWorker.js:275:16)
+          at runTest (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-runner@30.2.0_supports-color@10.2.2\node_modules\jest-runner\build\testWorker.js:343:7)
+          at Object.worker (E:\Workspace\projects\ctg-check-kJtLpHuG\source\node_modules\.pnpm\jest-runner@30.2.0_supports-color@10.2.2\node_modules\jest-runner\build\testWorker.js:497:12)
+
+    [0m [90m 169 |[39m         [36mreturn[39m [33mURL[39m[33m.[39mparse([32m`${ENV.TELEGRAM_API_DOMAIN}/file/bot${context.SHARE_CONTEXT.botToken}/${filePath}`[39m)[33m;[39m
+     [90m 170 |[39m     } [36mcatch[39m (e) {
+    [31m[1m>[22m[39m[90m 171 |[39m         console[33m.[39merror([32m'extractImageURL failed:'[39m[33m,[39m e)[33m;[39m
+     [90m     |[39m                 [31m[1m^[22m[39m
+     [90m 172 |[39m         [36mreturn[39m [36mnull[39m[33m;[39m
+     [90m 173 |[39m     } [36mfinally[39m {
+     [90m 174 |[39m         [36mif[39m (timeoutID) {[0m
+
+      at extractImageURL (src/telegram/chat/index.ts:171:17)
+          at async Promise.all (index 0)
+      at extractUserMessage (src/telegram/chat/index.ts:434:11)
+      at ChatHandler.handle (src/telegram/handler/handlers.ts:315:76)
+      at Object.<anonymous> (src/telegram/chat/media-group.test.ts:867:9)
+
+    console.error
+      [clear] deleteMessage 失败 21 (200): no json body
+
+    [0m [90m 374 |[39m             [36mreturn[39m [36mtrue[39m[33m;[39m
+     [90m 375 |[39m         }
+    [31m[1m>[22m[39m[90m 376 |[39m         console[33m.[39merror([32m`[clear] deleteMessage 失败 ${messageId} (${resp.status}): ${body?.description ?? 'no json body'}`[39m)[33m;[39m
+     [90m     |[39m                 [31m[1m^[22m[39m
+     [90m 377 |[39m         [36mreturn[39m [36mfalse[39m[33m;[39m
+     [90m 378 |[39m     } [36mcatch[39m (e) {
+     [90m 379 |[39m         console[33m.[39merror([32m`[clear] deleteMessage 异常 ${messageId}:`[39m[33m,[39m e)[33m;[39m[0m
+
+      at deleteOneMessage (src/telegram/command/system.ts:376:17)
+      at ClearCommandHandler.handle (src/telegram/command/system.ts:513:13)
+      at handleSystemCommand (src/telegram/command/index.ts:138:16)
+      at handleCommandMessage (src/telegram/command/index.ts:250:30)
+      at CommandHandler.handle (src/telegram/handler/handlers.ts:260:20)
+      at Object.<anonymous> (src/telegram/chat/media-group.test.ts:955:26)
+
+
+Test Suites: 2 skipped, 62 passed, 62 of 64 total
+Tests:       5 skipped, 904 passed, 909 total
+Snapshots:   0 total
+Time:        18.348 s
+Ran all test suites.
+$ node --import tsx --test tests/sqlite.test.ts
+TAP version 13
+# [sqlite] 迁移成功：导入 4 条，跳过过期 1 条；旧 JSON 未改动
+# [sqlite] 主库上限 1 MiB，每 5 分钟清理过期记录，启动清理 0 条
+# [sqlite] 已完成 local 迁移，跳过旧文件
+# [sqlite] 主库上限 1 MiB，每 5 分钟清理过期记录，启动清理 1 条
+# Subtest: import local format once, keep absolute expiration, dedup, history and permanent mute
+ok 1 - import local format once, keep absolute expiration, dedup, history and permanent mute
+  ---
+  duration_ms: 37.9308
+  ...
+# [sqlite] 迁移成功：导入 1 条，跳过过期 0 条；旧 JSON 未改动
+# [sqlite] 主库上限 1 MiB，每 5 分钟清理过期记录，启动清理 0 条
+# Subtest: missing, truncated or invalid source fails closed; retry does not see partial inserts
+ok 2 - missing, truncated or invalid source fails closed; retry does not see partial inserts
+  ---
+  duration_ms: 18.1084
+  ...
+# [sqlite] 主库上限 256 MiB，每 5 分钟清理过期记录，启动清理 0 条
+# Subtest: existing SQLite data is readable and cannot be overwritten by a JSON import
+ok 3 - existing SQLite data is readable and cannot be overwritten by a JSON import
+  ---
+  duration_ms: 14.6334
+  ...
+# [sqlite] 迁移成功：导入 2 条，跳过过期 0 条；旧 JSON 未改动
+# [sqlite] 主库上限 2 MiB，每 5 分钟清理过期记录，启动清理 0 条
+# Subtest: over-limit migration is atomic and retryable with a larger cap
+ok 4 - over-limit migration is atomic and retryable with a larger cap
+  ---
+  duration_ms: 33.1722
+  ...
+# [sqlite] 主库上限 1 MiB，每 5 分钟清理过期记录，启动清理 0 条
+# [sqlite] SQLITE_FULL：已达容量上限或磁盘已满，尝试清理过期数据；请检查磁盘及 maxSizeMB
+# [sqlite] 主库上限 1 MiB，每 5 分钟清理过期记录，启动清理 0 条
+# [sqlite] SQLITE_FULL：已达容量上限或磁盘已满，尝试清理过期数据；请检查磁盘及 maxSizeMB
+# hard limit=1048576 bytes; file=667648 bytes; valid keys preserved
+# Subtest: live keys survive SQLITE_FULL; cap reapplied after reopen; reclaimed pages can be reused
+ok 5 - live keys survive SQLITE_FULL; cap reapplied after reopen; reclaimed pages can be reused
+  ---
+  duration_ms: 36.2036
+  ...
+# [sqlite] 主库上限 1 MiB，每 5 分钟清理过期记录，启动清理 0 条
+# [sqlite] SQLITE_FULL：已达容量上限或磁盘已满，尝试清理过期数据；请检查磁盘及 maxSizeMB
+# Subtest: on capacity pressure retry only after reclaiming expired pages
+ok 6 - on capacity pressure retry only after reclaiming expired pages
+  ---
+  duration_ms: 28.0616
+  ...
+# [sqlite] 主库上限 1 MiB，每 5 分钟清理过期记录，启动清理 0 条
+# Subtest: concurrent writes, literal prefixes, expired keys hidden and physically deleted in batches
+ok 7 - concurrent writes, literal prefixes, expired keys hidden and physically deleted in batches
+  ---
+  duration_ms: 2570.9701
+  ...
+# Subtest: reject invalid limits and identical paths before writing
+ok 8 - reject invalid limits and identical paths before writing
+  ---
+  duration_ms: 1.3143
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3520.6334

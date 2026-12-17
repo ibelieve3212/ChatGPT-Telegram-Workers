@@ -1,0 +1,4 @@
+PASS tsc: lib/plugins
+PASS tsc: lib/core
+PASS tsc: apps/workers
+PASS tsc: apps/local

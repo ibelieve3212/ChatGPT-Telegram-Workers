@@ -3,9 +3,15 @@ services:
   chatgpt-telegram-workers:
     image: ghcr.io/ibelieve3212/chatgpt-telegram-workers:latest
     # build: . # 如需本地构建取消注释
-    ports:
-      - "8787:8787"
+    container_name: ctg
+    restart: unless-stopped
     volumes:
-      - ./config.json:/app/config.json:ro # change `./config.json` to your local path
-      - ./wrangler.toml:/app/wrangler.toml:ro # change `./wrangler.toml` to your local path
+      - /root/ctg/config.json:/app/config.json:ro
+      - /root/ctg/wrangler.toml:/app/wrangler.toml:ro
+      - /root/ctg/data:/app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     network_mode: "host" # If you access the proxy port based on the host

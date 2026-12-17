@@ -1,0 +1,44 @@
+(node:11748) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+PASS 加上滤镜反而显得很假 {"expected":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS 加上水印要多久 {"expected":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS 加上滤镜会不会失真 {"expected":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS 修改这张图花多长时间 {"expected":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS 再加副墨镜 {"expected":"edit","main":0,"edits":1,"photos":1,"quota":1,"status":"committed"}
+PASS 换成水彩风 {"expected":"edit","main":0,"edits":1,"photos":1,"quota":1,"status":"committed"}
+PASS 改一下 {"expected":"clarify","main":0,"edits":0,"photos":0,"quota":0}
+PASS 哈哈哈 {"expected":"skip","main":0,"edits":0,"photos":0,"quota":0}
+PASS 这张用的什么模型？ {"expected":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS passive feed, commands and duplicate notifications ["周五打球","刚才说什么","这只是聊天"]
+PASS /img 小猫 {"generations":1,"photos":1,"quota":0,"pooled":false}
+PASS .生图 小狗 {"generations":1,"photos":1,"quota":1,"pooled":true}
+extractImageURL failed: Error: getFile returned no file path
+    at extractImageURL (E:\Workspace\projects\ChatGPT-Telegram-Workers\packages\lib\core\src\telegram\chat\index.ts:167:19)
+    at async downloadImageBlob (E:\Workspace\projects\ChatGPT-Telegram-Workers\packages\lib\core\src\telegram\chat\index.ts:132:21)
+    at async <anonymous> (E:\Workspace\projects\ChatGPT-Telegram-Workers\packages\lib\core\src\telegram\companion\draw-executor.ts:80:25)
+    at async withImageBudget (E:\Workspace\projects\ChatGPT-Telegram-Workers\packages\lib\core\src\telegram\companion\budget.ts:84:24)
+    at async executeDrawAction (E:\Workspace\projects\ChatGPT-Telegram-Workers\packages\lib\core\src\telegram\companion\draw-executor.ts:74:20)
+    at async CompanionRouter.handle (E:\Workspace\projects\ChatGPT-Telegram-Workers\packages\lib\core\src\telegram\companion\index.ts:60:28)
+    at async Update2MessageHandler.handle (E:\Workspace\projects\ChatGPT-Telegram-Workers\packages\lib\core\src\telegram\handler\handlers.ts:168:26)
+    at async handleUpdate (E:\Workspace\projects\ChatGPT-Telegram-Workers\packages\lib\core\src\telegram\handler\index.ts:114:28)
+    at async deliver (E:\Workspace\projects\ChatGPT-Telegram-Workers\update_plan\AI_COMPANION_REVIEW\v4\tests\acceptance.ts:45:22)
+    at async <anonymous> (E:\Workspace\projects\ChatGPT-Telegram-Workers\update_plan\AI_COMPANION_REVIEW\v4\tests\acceptance.ts:126:1)
+[companion] passive reply failed { message_id: 101 }
+PASS failed download {"status":"released","quota":0,"calls":["sendChatAction","getFile"]}
+[companion] passive reply failed { message_id: 1 }
+[companion] passive reply failed { message_id: 1 }
+PASS timeout and redelivery {"status":"uncertain","quota":1,"calls":["completions","main","sendChatAction","generations","completions","main"]}
+PASS non-polling feed only {"calls":[]}
+PASS mention while collecting album {"beforeCollection":[3,9015],"messages":["好的，不画了"],"calls":["completions","main","sendMessage"],"quota":0,"speech":0}
+PASS mention during SAFE_MODE claim {"blocked":true,"messages":["好的，不画了"],"calls":["completions","main","sendMessage"],"quota":0,"speech":0}
+[companion] {
+  candidates: 1,
+  gate_calls: 1,
+  tokens: 123,
+  scene: 'chat',
+  score: 98,
+  dry_run: false
+}
+[companion] { cancel_reason: 'mentioned' }
+PASS mention during 429 retry {"limited":true,"messages":["新被动回答"],"attempts":2,"speech":0}
+v4: 18 passed, 0 failed

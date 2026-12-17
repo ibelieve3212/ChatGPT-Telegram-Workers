@@ -8,8 +8,9 @@
 ```json5
 {
   "database": {
-    "type": "local",// memory, local, sqlite, redis
-    "path": "/app/data.json" // your database path
+    "type": "sqlite", // memory, local, sqlite, redis
+    "path": "/app/data/bot.sqlite",
+    "maxSizeMB": 256 // SQLite main database file limit in MiB
   },
   "server": { //  server configuration for webhook mode
     "hostname": "0.0.0.0",
@@ -22,6 +23,10 @@
 ```
 
 > **Session-mode + slow-channel note**: In polling mode (`mode: polling`), LLM requests are NOT capped by the webhook 40s deadline (relaxed to a 120s cap by default), suiting channels that replay server-side session history and have large first-token latency. Webhook mode keeps the 40s cap (reserved for Telegram webhook 60s hard limit). Tune via the `CHAT_COMPLETE_API_TIMEOUT` env var (set 0 = use the mode cap).
+
+For an existing `local` store, stop the writer and back up the JSON before using [config.sqlite.example.json](../../config.sqlite.example.json). `migrateFrom` is an optional container path for a one-time, transactional import into an empty SQLite database. Omit it for a fresh install. `node /app/dist/index.js --sqlite-init` runs initialization without starting Telegram. For a running `ctg` polling deployment with `/root/ctg/data/data.json`, run [the one-time migration script](../../scripts/migrate-ctg-sqlite.sh) on the host with the **old** config still in place after publishing the new image.
+
+The default 256 MiB cap covers the SQLite main file only, not backup files, rollback journals, Docker logs or other data. Expired keys are removed on startup and every five minutes; free pages are reused. At 80% usage a warning is logged. If cleanup cannot free enough space, `SQLITE_FULL` stops affected writes rather than deleting live records. Increase `maxSizeMB` and restart if necessary.
 
 ### 2. TOML configuration`TOML_PATH`
 The toml content is compatible with Cloudflare Workers configuration files.
@@ -73,9 +78,9 @@ For Docker, mount that directory into the container or the file disappears when 
 
 ```shell
 docker run -d -p 8787:8787 \
-  -v $(pwd)/config.json:/app/config.json:ro \
-  -v $(pwd)/wrangler.toml:/app/wrangler.toml:ro \
-  -v $(pwd)/data:/app/data \
+  -v /root/ctg/config.json:/app/config.json:ro \
+  -v /root/ctg/wrangler.toml:/app/wrangler.toml:ro \
+  -v /root/ctg/data:/app/data \
   chatgpt-telegram-workers:latest
 ```
 
@@ -96,7 +101,12 @@ pnpm run build:docker # Faster (directly use the locally built results to create
 ### 2. Run container
 
 ```bash
-docker run -d -p 8787:8787 -v $(pwd)/config.json:/app/config.json:ro -v $(pwd)/wrangler.toml:/app/wrangler.toml:ro chatgpt-telegram-workers:latest
+docker run -d --name ctg --restart unless-stopped \
+  -v /root/ctg/config.json:/app/config.json:ro \
+  -v /root/ctg/wrangler.toml:/app/wrangler.toml:ro \
+  -v /root/ctg/data:/app/data \
+  --log-opt max-size=10m --log-opt max-file=3 \
+  chatgpt-telegram-workers:latest
 ```
 
 
@@ -117,5 +127,10 @@ https://github.com/ibelieve3212/ChatGPT-Telegram-Workers/pkgs/container/chatgpt-
 
 ```shell
 docker pull ghcr.io/ibelieve3212/chatgpt-telegram-workers:latest
-docker run -d -p 8787:8787 -v $(pwd)/config.json:/app/config.json:ro -v $(pwd)/wrangler.toml:/app/wrangler.toml:ro ghcr.io/ibelieve3212/chatgpt-telegram-workers:latest
+docker run -d --name ctg --restart unless-stopped \
+  -v /root/ctg/config.json:/app/config.json:ro \
+  -v /root/ctg/wrangler.toml:/app/wrangler.toml:ro \
+  -v /root/ctg/data:/app/data \
+  --log-opt max-size=10m --log-opt max-file=3 \
+  ghcr.io/ibelieve3212/chatgpt-telegram-workers:latest
 ```

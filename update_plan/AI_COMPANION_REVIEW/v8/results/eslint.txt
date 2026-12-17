@@ -1,0 +1,386 @@
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\agent\openai.ts
+  105:17   error  Expected newline between test and consequent of ternary expression       style/multiline-ternary
+  105:37   error  Expected newline between consequent and alternate of ternary expression  style/multiline-ternary
+  107:37   error  Should have line breaks between items, in node ObjectExpression          antfu/consistent-list-newline
+  107:59   error  Should have line breaks between items, in node ObjectExpression          antfu/consistent-list-newline
+  121:25   error  Expected newline between test and consequent of ternary expression       style/multiline-ternary
+  121:63   error  Expected newline between consequent and alternate of ternary expression  style/multiline-ternary
+  124:63   error  Expect newline after if                                                  antfu/if-newline
+  127:81   error  Expect newline after if                                                  antfu/if-newline
+  129:78   error  Expect newline after if                                                  antfu/if-newline
+  131:134  error  Expect newline after if                                                  antfu/if-newline
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\companion.ts
+    3:1   error  Expected "telegram-bot-api-types" (type) to come before "./types" (sibling-type)  perfectionist/sort-imports
+   24:30  error  Expect newline after if                                                           antfu/if-newline
+   31:34  error  Expect newline after if                                                           antfu/if-newline
+   42:30  error  Expect newline after if                                                           antfu/if-newline
+   57:26  error  Expect newline after if                                                           antfu/if-newline
+   58:24  error  Expect newline after if                                                           antfu/if-newline
+   59:36  error  Expect newline after if                                                           antfu/if-newline
+   60:66  error  Expect newline after if                                                           antfu/if-newline
+   63:78  error  Expect newline after if                                                           antfu/if-newline
+   63:80  error  Expect curly brackets                                                             antfu/curly
+   64:32  error  Expect newline after if                                                           antfu/if-newline
+   65:23  error  Expect newline after if                                                           antfu/if-newline
+   77:30  error  Expect newline after if                                                           antfu/if-newline
+   77:32  error  Expect curly brackets                                                             antfu/curly
+  103:23  error  Expect newline after if                                                           antfu/if-newline
+  113:30  error  Expect newline after if                                                           antfu/if-newline
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\index.ts
+  16:1  error  Expected "./av/t2s" to come before "./companion"  perfectionist/sort-imports
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\command\system.ts
+  129:24  error  Expected newline between test and consequent of ternary expression       style/multiline-ternary
+  133:19  error  Expected newline between consequent and alternate of ternary expression  style/multiline-ternary
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\acceptance.check.test.ts
+   11:1    error  Expected "./feed" to come before "./index"                           perfectionist/sort-imports
+   11:22   error  Expected "feedKey" to come before "recentFeed"                       perfectionist/sort-named-imports
+   18:32   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+   18:56   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+   34:97   error  This line has 2 statements. Maximum allowed is 1                     style/max-statements-per-line
+   57:44   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+   57:67   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+   58:42   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+   59:59   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+   59:84   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+   61:148  error  'chatId' was used before it was defined                              ts/no-use-before-define
+   72:23   error  Expect newline after if                                              antfu/if-newline
+   74:49   error  Expect newline after if                                              antfu/if-newline
+   85:9    error  Should not have line breaks between items, in node ObjectExpression  antfu/consistent-list-newline
+   89:9    error  Should not have line breaks between items, in node ObjectExpression  antfu/consistent-list-newline
+  105:27   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+  105:58   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+  105:87   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+  106:39   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+  106:80   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+  107:32   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+  107:63   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+  108:40   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+  108:74   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+  109:48   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+  110:35   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+  110:62   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+  111:45   error  Should have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+  115:4    error  `it`s should begin with lowercase                                    test/prefer-lowercase-title
+  123:4    error  `it`s should begin with lowercase                                    test/prefer-lowercase-title
+  134:83   error  `it`s should begin with lowercase                                    test/prefer-lowercase-title
+  145:13   error  Should have line breaks between items, in node ArrayExpression       antfu/consistent-list-newline
+  145:27   error  Should have line breaks between items, in node ArrayExpression       antfu/consistent-list-newline
+  145:42   error  Should have line breaks between items, in node ArrayExpression       antfu/consistent-list-newline
+  146:21   error  Should have line breaks between items, in node ArrayExpression       antfu/consistent-list-newline
+  146:36   error  Should have line breaks between items, in node ArrayExpression       antfu/consistent-list-newline
+  147:17   error  Should have line breaks between items, in node ArrayExpression       antfu/consistent-list-newline
+  147:31   error  Should have line breaks between items, in node ArrayExpression       antfu/consistent-list-newline
+  148:4    error  `it`s should begin with lowercase                                    test/prefer-lowercase-title
+  156:4    error  `it`s should begin with lowercase                                    test/prefer-lowercase-title
+  165:4    error  `it`s should begin with lowercase                                    test/prefer-lowercase-title
+  173:62   error  `it`s should begin with lowercase                                    test/prefer-lowercase-title
+  182:33   error  `it`s should begin with lowercase                                    test/prefer-lowercase-title
+  190:4    error  `it`s should begin with lowercase                                    test/prefer-lowercase-title
+  207:9    error  Should not have line breaks between items, in node ObjectExpression  antfu/consistent-list-newline
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\budget.ts
+  10:39   error  Expected parentheses around arrow function argument having a body with curly braces  style/arrow-parens
+  10:52   error  This line has 2 statements. Maximum allowed is 1                                     style/max-statements-per-line
+  13:11   error  This line has 2 statements. Maximum allowed is 1                                     style/max-statements-per-line
+  15:39   error  Expect newline after if                                                              antfu/if-newline
+  53:98   error  Expect newline after if                                                              antfu/if-newline
+  58:113  error  Expect newline after if                                                              antfu/if-newline
+  58:115  error  Expect curly brackets                                                                antfu/curly
+  69:18   error  Expect newline after if                                                              antfu/if-newline
+  77:5    error  Should not have line breaks between items, in node FunctionDeclaration               antfu/consistent-list-newline
+  81:56   error  Expect newline after if                                                              antfu/if-newline
+  84:42   error  This line has 2 statements. Maximum allowed is 1                                     style/max-statements-per-line
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\companion.test.ts
+   22:9    error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+   30:82   error  This line has 3 statements. Maximum allowed is 1                                     style/max-statements-per-line
+   30:115  error  Expected parentheses around arrow function argument having a body with curly braces  style/arrow-parens
+   32:9    error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+   33:9    error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+   50:5    error  Should not have line breaks between items, in node ArrayExpression                   antfu/consistent-list-newline
+   51:5    error  Should not have line breaks between items, in node ArrayExpression                   antfu/consistent-list-newline
+   51:198  error  Expected parentheses around arrow function argument having a body with curly braces  style/arrow-parens
+   73:72   error  This line has 2 statements. Maximum allowed is 1                                     style/max-statements-per-line
+   75:64   error  Expected parentheses around arrow function argument having a body with curly braces  style/arrow-parens
+   75:76   error  This line has 3 statements. Maximum allowed is 1                                     style/max-statements-per-line
+   90:38   error  This line has 2 statements. Maximum allowed is 1                                     style/max-statements-per-line
+  103:68   error  Expected parentheses around arrow function argument having a body with curly braces  style/arrow-parens
+  105:52   error  Expected parentheses around arrow function argument having a body with curly braces  style/arrow-parens
+  105:65   error  This line has 2 statements. Maximum allowed is 1                                     style/max-statements-per-line
+  110:26   error  Expect newline after if                                                              antfu/if-newline
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\draw-executor.ts
+  25:37   error  Expect newline after if                                                                                            antfu/if-newline
+  26:58   error  Expect newline after if                                                                                            antfu/if-newline
+  27:91   error  Expect newline after if                                                                                            antfu/if-newline
+  33:62   error  Expect newline after if                                                                                            antfu/if-newline
+  37:72   error  Expect newline after if                                                                                            antfu/if-newline
+  40:23   error  Expect newline after if                                                                                            antfu/if-newline
+  54:106  error  Expect newline after if                                                                                            antfu/if-newline
+  58:92   error  Expect newline after if                                                                                            antfu/if-newline
+  61:96   error  Expect newline after if                                                                                            antfu/if-newline
+  66:93   error  Expect newline after if                                                                                            antfu/if-newline
+  66:95   error  Expect curly brackets                                                                                              antfu/curly
+  70:19   error  Unexpected unnecessary non-capturing group. This group can be removed without changing the behaviour of the regex  regexp/no-useless-non-capturing-group
+  70:66   error  Expect newline after if                                                                                            antfu/if-newline
+  74:77   error  Expected parentheses around arrow function argument having a body with curly braces                                style/arrow-parens
+  86:64   error  Expect newline after if                                                                                            antfu/if-newline
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\draw-parser.ts
+   6:26   error  The quantifier '`+' can exchange characters with '[\s\S]*?'. Using any string accepted by /`+/, this can be exploited to cause at least polynomial backtracking  regexp/no-super-linear-backtracking
+  11:26   error  Expect newline after if                                                                                                                                          antfu/if-newline
+  14:21   error  Expect newline after if                                                                                                                                          antfu/if-newline
+  17:13   error  Should not have line breaks between items, in node CallExpression                                                                                                antfu/consistent-list-newline
+  20:55   error  Expect newline after if                                                                                                                                          antfu/if-newline
+  22:41   error  Expect newline after if                                                                                                                                          antfu/if-newline
+  24:15   error  Expect newline after if                                                                                                                                          antfu/if-newline
+  27:125  error  Expect newline after if                                                                                                                                          antfu/if-newline
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\edit-intent.ts
+   4:97   error  Unexpected combined character in character class                                                                            no-misleading-character-class
+   7:114  error  Unexpected unnecessary non-capturing group. This group can be removed without changing the behaviour of the regex           regexp/no-useless-non-capturing-group
+   8:43   error  Unexpected the disjunction of single element alternatives. Use character class '[...]' instead                              regexp/prefer-character-class
+  14:42   error  Unexpected unnecessary non-capturing group. This group can be removed without changing the behaviour of the regex           regexp/no-useless-non-capturing-group
+  14:76   error  Unexpected unnecessary non-capturing group. This group can be removed without changing the behaviour of the regex           regexp/no-useless-non-capturing-group
+  14:85   error  Unexpected the disjunction of single element alternatives. Use character class '[...]' instead                              regexp/prefer-character-class
+  14:99   error  Unexpected the disjunction of single element alternatives. Use character class '[...]' instead                              regexp/prefer-character-class
+  14:161  error  Unexpected unnecessary non-capturing group. This group can be removed without changing the behaviour of the regex           regexp/no-useless-non-capturing-group
+  14:225  error  Unexpected the disjunction of single element alternatives. Use character class '[...]' instead                              regexp/prefer-character-class
+  15:34   error  Unexpected the disjunction of single element alternatives. Use character class '[...]' instead                              regexp/prefer-character-class
+  15:58   error  Unexpected the disjunction of single element alternatives. Use character class '[...]' instead                              regexp/prefer-character-class
+  19:23   error  Expect newline after if                                                                                                     antfu/if-newline
+  20:30   error  Expect newline after if                                                                                                     antfu/if-newline
+  26:99   error  Unexpected the disjunction of single element alternatives. Use character class '[...]' instead                              regexp/prefer-character-class
+  26:133  error  Expect newline after if                                                                                                     antfu/if-newline
+  27:14   error  Unexpected the disjunction of single element alternatives. Use character class '[...]' instead                              regexp/prefer-character-class
+  27:88   error  Expect newline after if                                                                                                     antfu/if-newline
+  30:29   error  Expect newline after if                                                                                                     antfu/if-newline
+  33:16   error  Expect newline after if                                                                                                     antfu/if-newline
+  38:105  error  Expect newline after if                                                                                                     antfu/if-newline
+  41:86   error  Expect newline after if                                                                                                     antfu/if-newline
+  42:14   error  Unexpected the disjunction of single element alternatives. Use character class '[...]' instead                              regexp/prefer-character-class
+  42:56   error  Expect newline after if                                                                                                     antfu/if-newline
+  43:72   error  Expect newline after if                                                                                                     antfu/if-newline
+  45:18   error  Unexpected unnecessary non-capturing group. This group can be removed without changing the behaviour of the regex           regexp/no-useless-non-capturing-group
+  45:45   error  Unexpected the disjunction of single element alternatives. Use character class '[...]' instead                              regexp/prefer-character-class
+  45:81   error  Expect newline after if                                                                                                     antfu/if-newline
+  46:36   error  Expect newline after if                                                                                                     antfu/if-newline
+  51:30   error  Expect newline after if                                                                                                     antfu/if-newline
+  53:14   error  Unexpected useless quantifier. The quantified element can already accept the empty string, so this quantifier is redundant  regexp/no-useless-quantifier
+  53:50   error  Unexpected the disjunction of single element alternatives. Use character class '[...]' instead                              regexp/prefer-character-class
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\feed.ts
+  27:41  error  Should have line breaks between items, in node ObjectExpression  antfu/consistent-list-newline
+  27:65  error  Should have line breaks between items, in node ObjectExpression  antfu/consistent-list-newline
+  42:23  error  Expect newline after if                                          antfu/if-newline
+  48:28  error  Expect newline after if                                          antfu/if-newline
+  53:31  error  Expect newline after if                                          antfu/if-newline
+  55:27  error  Expect newline after if                                          antfu/if-newline
+  68:23  error  Expect newline after if                                          antfu/if-newline
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\gate.ts
+  30:9    error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+  32:15   error  Expect newline after if                                                              antfu/if-newline
+  44:74   error  Expect newline after if                                                              antfu/if-newline
+  44:76   error  Expect curly brackets                                                                antfu/curly
+  49:18   error  Expect newline after if                                                              antfu/if-newline
+  55:13   error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+  55:22   error  Expected parentheses around arrow function argument having a body with curly braces  style/arrow-parens
+  61:131  error  Expect newline after if                                                              antfu/if-newline
+  61:133  error  Expect curly brackets                                                                antfu/curly
+  68:21   error  Expect newline after if                                                              antfu/if-newline
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\index.ts
+  19:39  error  Expect newline after if                                              antfu/if-newline
+  21:31  error  Expect newline after if                                              antfu/if-newline
+  31:39  error  Expect newline after if                                              antfu/if-newline
+  35:29  error  Expect newline after if                                              antfu/if-newline
+  36:69  error  Expect newline after if                                              antfu/if-newline
+  39:53  error  Expect newline after if                                              antfu/if-newline
+  47:62  error  Expect newline after if                                              antfu/if-newline
+  50:16  error  Expect newline after if                                              antfu/if-newline
+  55:38  error  Expect newline after if                                              antfu/if-newline
+  56:41  error  Expect newline after if                                              antfu/if-newline
+  59:45  error  Expect newline after if                                              antfu/if-newline
+  61:25  error  Should not have line breaks between items, in node ObjectExpression  antfu/consistent-list-newline
+  65:23  error  Expect newline after if                                              antfu/if-newline
+  68:49  error  Expect newline after if                                              antfu/if-newline
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\reply.ts
+   30:54   error  Expect newline after if                                                  antfu/if-newline
+   44:15   error  Expect newline after if                                                  antfu/if-newline
+   62:9    error  Should not have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+   63:9    error  Should not have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+   65:19   error  Expected newline between test and consequent of ternary expression       style/multiline-ternary
+   66:11   error  Expected newline between consequent and alternate of ternary expression  style/multiline-ternary
+   70:16   error  Expect newline after if                                                  antfu/if-newline
+   74:43   error  Expect newline after if                                                  antfu/if-newline
+   74:45   error  Expect curly brackets                                                    antfu/curly
+   76:24   error  Expect newline after if                                                  antfu/if-newline
+   77:54   error  Expect newline after if                                                  antfu/if-newline
+   80:120  error  Expect newline after if                                                  antfu/if-newline
+   81:90   error  Expect newline after if                                                  antfu/if-newline
+   83:22   error  Expected newline between test and consequent of ternary expression       style/multiline-ternary
+   83:32   error  Expected newline between consequent and alternate of ternary expression  style/multiline-ternary
+   83:57   error  Expected newline between test and consequent of ternary expression       style/multiline-ternary
+   86:9    error  Should not have line breaks between items, in node ArrayExpression       antfu/consistent-list-newline
+   89:9    error  Should not have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+   90:9    error  Should not have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+   90:9    error  Should not have line breaks between items, in node ObjectExpression      antfu/consistent-list-newline
+   93:107  error  Expect newline after if                                                  antfu/if-newline
+   96:22   error  Expect newline after if                                                  antfu/if-newline
+   97:32   error  Expect newline after if                                                  antfu/if-newline
+  100:20   error  Expect newline after if                                                  antfu/if-newline
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\scheduler.ts
+   32:32   error  Expect newline after if                                                              antfu/if-newline
+   36:15   error  Expected newline between consequent and alternate of ternary expression              style/multiline-ternary
+   53:31   error  Expect newline after if                                                              antfu/if-newline
+   56:28   error  Expect newline after if                                                              antfu/if-newline
+   61:15   error  Expect newline after if                                                              antfu/if-newline
+   63:28   error  Expect newline after if                                                              antfu/if-newline
+   78:66   error  Expect newline after if                                                              antfu/if-newline
+  120:15   error  Expect newline after if                                                              antfu/if-newline
+  137:89   error  Expect newline after if                                                              antfu/if-newline
+  147:70   error  Expect newline after if                                                              antfu/if-newline
+  150:74   error  Expect newline after if                                                              antfu/if-newline
+  156:41   error  Expect newline after if                                                              antfu/if-newline
+  167:19   error  Expect newline after if                                                              antfu/if-newline
+  169:40   error  Expect newline after if                                                              antfu/if-newline
+  171:28   error  Expect newline after if                                                              antfu/if-newline
+  174:27   error  Expect newline after if                                                              antfu/if-newline
+  178:115  error  Expect newline after if                                                              antfu/if-newline
+  179:84   error  Expect newline after if                                                              antfu/if-newline
+  180:76   error  Expect newline after if                                                              antfu/if-newline
+  182:18   error  Expect newline after if                                                              antfu/if-newline
+  187:21   error  Expect newline after if                                                              antfu/if-newline
+  192:106  error  Expect newline after if                                                              antfu/if-newline
+  194:36   error  Should have line breaks between items, in node ObjectExpression                      antfu/consistent-list-newline
+  194:47   error  Should have line breaks between items, in node ObjectExpression                      antfu/consistent-list-newline
+  196:26   error  Expect newline after if                                                              antfu/if-newline
+  198:49   error  Expect newline after if                                                              antfu/if-newline
+  199:33   error  Expected parentheses around arrow function argument having a body with curly braces  style/arrow-parens
+  210:43   error  Expect newline after if                                                              antfu/if-newline
+  213:16   error  Expect newline after if                                                              antfu/if-newline
+  214:43   error  Expected parentheses around arrow function argument having a body with curly braces  style/arrow-parens
+  217:56   error  Expect newline after if                                                              antfu/if-newline
+  222:16   error  Expect newline after if                                                              antfu/if-newline
+  227:29   error  Expected parentheses around arrow function argument having a body with curly braces  style/arrow-parens
+  227:40   error  This line has 2 statements. Maximum allowed is 1                                     style/max-statements-per-line
+  236:9    error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+  237:9    error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+  238:9    error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+  239:9    error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\v3-regression.test.ts
+  26:9   error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+  28:9   error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+  29:50  error  Expected parentheses around arrow function argument having a body with curly braces  style/arrow-parens
+  30:52  error  Expect newline after if                                                              antfu/if-newline
+  39:92  error  This line has 2 statements. Maximum allowed is 1                                     style/max-statements-per-line
+  40:9   error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+  40:23  error  Expected parentheses around arrow function argument having a body with curly braces  style/arrow-parens
+  42:9   error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+  43:9   error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+  53:65  error  Expected parentheses around arrow function argument having a body with curly braces  style/arrow-parens
+  59:30  error  `it`s should begin with lowercase                                                    test/prefer-lowercase-title
+  59:62  error  Expected parentheses around arrow function argument having a body with curly braces  style/arrow-parens
+  63:39  error  Expected parentheses around arrow function argument having a body with curly braces  style/arrow-parens
+  63:52  error  This line has 2 statements. Maximum allowed is 1                                     style/max-statements-per-line
+  64:39  error  Expected parentheses around arrow function argument having a body with curly braces  style/arrow-parens
+  64:52  error  This line has 2 statements. Maximum allowed is 1                                     style/max-statements-per-line
+  74:29  error  Expect newline after if                                                              antfu/if-newline
+  74:31  error  Expect curly brackets                                                                antfu/curly
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\v4-regression.test.ts
+  22:9   error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+  24:33  error  Expect newline after if                                                              antfu/if-newline
+  40:5   error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+  41:5   error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+  42:5   error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+  43:5   error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+  46:38  error  Expect newline after if                                                              antfu/if-newline
+  50:33  error  Expect newline after if                                                              antfu/if-newline
+  51:37  error  Expect newline after if                                                              antfu/if-newline
+  68:89  error  Expected parentheses around arrow function argument having a body with curly braces  style/arrow-parens
+  72:9   error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+  95:4   error  `it`s should begin with lowercase                                                    test/prefer-lowercase-title
+  98:39  error  Expected parentheses around arrow function argument having a body with curly braces  style/arrow-parens
+  98:52  error  This line has 2 statements. Maximum allowed is 1                                     style/max-statements-per-line
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\companion\v5-regression.test.ts
+   25:9    error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+   27:33   error  Expect newline after if                                                              antfu/if-newline
+   43:43   error  Should have line breaks between items, in node ObjectExpression                      antfu/consistent-list-newline
+   43:71   error  Should have line breaks between items, in node ObjectExpression                      antfu/consistent-list-newline
+   44:48   error  Should have line breaks between items, in node ObjectExpression                      antfu/consistent-list-newline
+   45:38   error  Should have line breaks between items, in node ObjectExpression                      antfu/consistent-list-newline
+   45:68   error  Should have line breaks between items, in node ObjectExpression                      antfu/consistent-list-newline
+   46:39   error  Should have line breaks between items, in node ObjectExpression                      antfu/consistent-list-newline
+   46:62   error  Should have line breaks between items, in node ObjectExpression                      antfu/consistent-list-newline
+   47:44   error  Should have line breaks between items, in node ObjectExpression                      antfu/consistent-list-newline
+   48:36   error  Should have line breaks between items, in node ObjectExpression                      antfu/consistent-list-newline
+   48:67   error  Should have line breaks between items, in node ObjectExpression                      antfu/consistent-list-newline
+   49:35   error  Should have line breaks between items, in node ObjectExpression                      antfu/consistent-list-newline
+   53:38   error  Expect newline after if                                                              antfu/if-newline
+   56:33   error  Expect newline after if                                                              antfu/if-newline
+   57:37   error  Expect newline after if                                                              antfu/if-newline
+   61:17   error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+   74:82   error  Expected parentheses around arrow function argument having a body with curly braces  style/arrow-parens
+   78:9    error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+  131:9    error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+  205:37   error  Should have line breaks between items, in node ArrayExpression                       antfu/consistent-list-newline
+  205:74   error  Should have line breaks between items, in node ArrayExpression                       antfu/consistent-list-newline
+  208:50   error  Should have line breaks between items, in node ArrayExpression                       antfu/consistent-list-newline
+  208:101  error  Should have line breaks between items, in node ArrayExpression                       antfu/consistent-list-newline
+  243:9    error  Should not have line breaks between items, in node ObjectExpression                  antfu/consistent-list-newline
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\handler\group.ts
+  178:29  error  Expect newline after if  antfu/if-newline
+  233:33  error  Expect newline after if  antfu/if-newline
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\packages\lib\core\src\telegram\sender\index.ts
+   25:44  error  Expect newline after if  antfu/if-newline
+   64:28  error  Expect newline after if  antfu/if-newline
+  113:26  error  Expect newline after if  antfu/if-newline
+  198:22  error  Expect newline after if  antfu/if-newline
+  269:30  error  Expect newline after if  antfu/if-newline
+  408:41  error  Expect newline after if  antfu/if-newline
+  432:51  error  Expect newline after if  antfu/if-newline
+
+E:\Workspace\projects\ctg-check-kJtLpHuG\source\scripts\companion-demo.ts
+    9:1   error  Expected "../packages/lib/core/src/telegram/companion/feed" to come before "../packages/lib/core/src/telegram/companion/scheduler"  perfectionist/sort-imports
+   22:39  error  Should have line breaks between items, in node ObjectExpression                                                                     antfu/consistent-list-newline
+   23:37  error  Should have line breaks between items, in node ObjectExpression                                                                     antfu/consistent-list-newline
+   24:35  error  Should have line breaks between items, in node ObjectExpression                                                                     antfu/consistent-list-newline
+   25:32  error  Should have line breaks between items, in node ObjectExpression                                                                     antfu/consistent-list-newline
+   25:50  error  Should have line breaks between items, in node ObjectExpression                                                                     antfu/consistent-list-newline
+   26:51  error  Should have line breaks between items, in node ObjectExpression                                                                     antfu/consistent-list-newline
+   26:77  error  Should have line breaks between items, in node ObjectExpression                                                                     antfu/consistent-list-newline
+   27:49  error  Should have line breaks between items, in node ObjectExpression                                                                     antfu/consistent-list-newline
+   27:82  error  Should have line breaks between items, in node ObjectExpression                                                                     antfu/consistent-list-newline
+   38:53  error  Expect newline after if                                                                                                             antfu/if-newline
+   40:40  error  Expect newline after if                                                                                                             antfu/if-newline
+   41:33  error  Expect newline after if                                                                                                             antfu/if-newline
+   49:13  error  Should not have line breaks between items, in node ObjectExpression                                                                 antfu/consistent-list-newline
+   73:15  error  Should have line breaks between items, in node ObjectExpression                                                                     antfu/consistent-list-newline
+   73:21  error  Should have line breaks between items, in node ObjectExpression                                                                     antfu/consistent-list-newline
+   73:37  error  Should have line breaks between items, in node ObjectExpression                                                                     antfu/consistent-list-newline
+   73:64  error  Should have line breaks between items, in node ObjectExpression                                                                     antfu/consistent-list-newline
+   74:60  error  Should have line breaks between items, in node ObjectExpression                                                                     antfu/consistent-list-newline
+   74:66  error  Should have line breaks between items, in node ObjectExpression                                                                     antfu/consistent-list-newline
+   77:29  error  Expect newline after if                                                                                                             antfu/if-newline
+   89:9   error  Should not have line breaks between items, in node ObjectExpression                                                                 antfu/consistent-list-newline
+   91:36  error  Should have line breaks between items, in node ObjectExpression                                                                     antfu/consistent-list-newline
+   94:41  error  Should have line breaks between items, in node ObjectExpression                                                                     antfu/consistent-list-newline
+  143:22  error  Expect newline after if                                                                                                             antfu/if-newline
+
+✖ 339 problems (339 errors, 0 warnings)
+  321 errors and 0 warnings potentially fixable with the `--fix` option.
+

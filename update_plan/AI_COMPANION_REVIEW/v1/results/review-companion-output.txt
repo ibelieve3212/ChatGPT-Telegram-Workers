@@ -1,0 +1,23 @@
+AI 群友方案 | 本地只读审核
+handler/index.ts L81 记录原消息，L91 开始派发。群聊流需要单独过滤。
+WhiteListFilter@30 → BotSenderFilter@36 → GroupMention@44 → OldMessageFilter@46 → CommandHandler@50 → ImageEditHandler@52 → ChatHandler@54
+handler/group.ts L226 未点名即终止。此处启动主动任务会跳过去重，普通消息去重还受 SAFE_MODE 控制（handlers.ts L217）。
+local/src/telegram.ts L46 异步派发。并发请求需先预占配额，再等待模型。
+建议让 GroupMention 标记候选，完成去重后单独调度并终止，保留命令和回复改图的优先级。
+AI_COMPANION_PLAN.md L149 | 单独测试文档正则
+符合 | 纯生图 | 预期匹配，实际匹配
+符合 | 有底图 | 预期匹配，实际匹配
+偏差 | 代码示例 | 预期拒绝，实际匹配
+偏差 | 行内引用 | 预期拒绝，实际匹配
+偏差 | 多个动作 | 预期拒绝，实际匹配
+偏差 | 空引用 | 预期拒绝，实际匹配
+符合 | 半截标签 | 预期拒绝，实际拒绝
+正则 7 例，4 例偏差。
+handler/image-edit.ts L74 | 真实处理器，模拟已登记图片和外部接口
+符合 | 回复本 bot图片「再加副墨镜」 | 预期 1 次，模拟改图调用 1 次
+偏差 | 回复本 bot图片「哈哈哈」 | 预期 0 次，模拟改图调用 1 次
+偏差 | 回复本 bot图片「这张用的什么模型？」 | 预期 0 次，模拟改图调用 1 次
+符合 | 回复他人图片「再加副墨镜」 | 预期 0 次，模拟改图调用 0 次
+按仅明确改图才执行的建议规则，4 例中 2 例偏差。未联网，未发送消息或生成图片。
+chat/reply-thread.ts L32 缓存键只有 chat.id。sender/index.ts L117 发送支持话题。
+建议按 bot、群和话题隔离上下文与图片引用。群配额跨话题共享，回复改图也要计入。

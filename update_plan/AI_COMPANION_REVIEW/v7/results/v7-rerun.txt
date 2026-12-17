@@ -1,0 +1,26 @@
+(node:9468) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+PASS 1 把这张图留着，别加水印。 {"intent":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS 2 把背景保留别换成蓝色 {"intent":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS 3 麻烦把原图发给我,别加滤镜! {"intent":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS 4 把原图发给我
+别加水印 {"intent":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS 5 把照片留着；请勿去掉水印 {"intent":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS 6 把水印先别去掉 {"intent":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS 7 别把背景换成蓝色 {"intent":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS 8 把右下角的水印去掉要多长时间 {"intent":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS 9 把水印去掉会不会影响画质？ {"intent":"chat","main":1,"edits":0,"photos":0,"quota":0}
+PASS 10 请帮我把左上角的水印去掉吧！ {"intent":"edit","main":0,"edits":1,"photos":1,"quota":1,"inputs":1}
+PASS 11 把墨镜戴上 {"intent":"edit","main":0,"edits":1,"photos":1,"quota":1,"inputs":1}
+PASS 12 把背景换成浅蓝色 {"intent":"edit","main":0,"edits":1,"photos":1,"quota":1,"inputs":1}
+PASS 13 把图中的路人移除 {"intent":"edit","main":0,"edits":1,"photos":1,"quota":1,"inputs":2}
+PASS 14 把背景换成 {"intent":"clarify","main":0,"edits":0,"photos":0,"quota":0}
+PASS 15 😂 {"intent":"skip","main":0,"edits":0,"photos":0,"quota":0}
+PASS 16 别把水印去掉 {"intent":"no-draw","main":1,"edits":0,"photos":0,"quota":0}
+PASS 17 把水印去掉 {"intent":"no-draw","main":1,"edits":0,"photos":0,"quota":0}
+[companion] passive reply failed { message_id: 101 }
+PASS 18 把水印去掉 {"intent":"no-draw","main":0,"edits":0,"photos":0,"quota":0}
+PASS 19 把水印去掉 {"intent":"edit","main":0,"edits":1,"photos":1,"quota":1,"inputs":1}
+[companion] passive reply failed { message_id: 101 }
+PASS 20 再加副墨镜 {"intent":"edit","main":0,"edits":1,"photos":1,"quota":1,"inputs":1}
+v7: 20 passed, 0 failed

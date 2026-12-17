@@ -1,0 +1,21 @@
+(node:19824) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  console.log
+    [companion] { cancel_reason: 'mute' }
+
+      at cancelProactive (src/telegram/companion/scheduler.ts:72:13)
+
+PASS src/telegram/companion/v3-regression.test.ts
+  √ 提问和评价走聊天：加了什么滤镜？ (2 ms)
+  √ 提问和评价走聊天：加了滤镜之后更有感觉了
+  √ 提问和评价走聊天：修改后的效果真棒！ (1 ms)
+  √ 保留明确改图、模糊追问、纯表情静默 (1 ms)
+  √ KV 认领期间发生 mention，旧候选不能重新入队 (9 ms)
+  √ KV 认领期间发生 mute，旧候选不能重新入队 (1 ms)
+  √ 429 等待期间静音，禁止重发、回写和扣发言额度 (23 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       7 passed, 7 total
+Snapshots:   0 total
+Time:        1.863 s
+Ran all test suites within paths "src/telegram/companion/v3-regression.test.ts".

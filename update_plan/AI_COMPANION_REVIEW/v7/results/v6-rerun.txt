@@ -1,0 +1,46 @@
+(node:20940) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+PASS 别加水印 {"expected":"no-edit","main":1,"edits":0,"photos":0,"quota":0,"reply":"文字答复"}
+PASS 把原图发我，别加水印 {"expected":"no-edit","main":1,"edits":0,"photos":0,"quota":0,"reply":"文字答复"}
+PASS 把背景保留，别换成蓝色 {"expected":"no-edit","main":1,"edits":0,"photos":0,"quota":0,"reply":"文字答复"}
+PASS 把照片发我就行，别加滤镜 {"expected":"no-edit","main":1,"edits":0,"photos":0,"quota":0,"reply":"文字答复"}
+PASS 把背景换成蓝色要收费吗？ {"expected":"no-edit","main":1,"edits":0,"photos":0,"quota":0,"reply":"文字答复"}
+PASS 把背景换成蓝色 {"expected":"edit","main":0,"edits":1,"photos":1,"quota":1,"status":"committed","prompt":"把背景换成蓝色"}
+PASS 把右下角的水印去掉 {"expected":"edit","main":0,"edits":1,"photos":1,"quota":1,"status":"committed","prompt":"把右下角的水印去掉"}
+PASS 再加一副黑色墨镜 {"expected":"edit","main":0,"edits":1,"photos":1,"quota":1,"status":"committed","prompt":"再加一副黑色墨镜"}
+PASS 去掉右下角的水印 {"expected":"edit","main":0,"edits":1,"photos":1,"quota":1,"status":"committed","prompt":"去掉右下角的水印"}
+PASS 换成水彩风 {"expected":"edit","main":0,"edits":1,"photos":1,"quota":1,"status":"committed","prompt":"换成水彩风"}
+PASS 改一下 {"expected":"clarify","main":0,"edits":0,"photos":0,"quota":0,"reply":"想怎么改？比如加副墨镜，或者换成水彩风。"}
+PASS 哈哈哈 {"expected":"skip","main":0,"edits":0,"photos":0,"quota":0}
+[companion] {
+  candidates: 1,
+  gate_calls: 1,
+  tokens: 117,
+  scene: 'image_request',
+  score: 98,
+  dry_run: false
+}
+[companion] { scene: 'image_request', sent_count: 1 }
+PASS cross-topic lift accepts only a fresh candidate {"candidates":[[113]],"ids":[109,111,113],"quota":1,"speech":1}
+PASS request started during mute; now expired {"calls":[],"gate":0,"quota":0}
+[companion] {
+  candidates: 1,
+  gate_calls: 1,
+  tokens: 117,
+  scene: 'image_request',
+  score: 98,
+  dry_run: false
+}
+[companion] { scene: 'image_request', sent_count: 1 }
+PASS fresh request after timed expiry {"candidates":[[122]],"quota":1,"speech":1}
+[companion] {
+  candidates: 1,
+  gate_calls: 1,
+  tokens: 117,
+  scene: 'image_request',
+  score: 98,
+  dry_run: false
+}
+[companion] { cancel_reason: 'mute' }
+PASS mute in another topic during live turn, then lift {"muted":true,"calls":["gate","main","sendMessage","sendMessage"],"quota":0,"speech":0}
+v6: 16 passed, 0 failed
