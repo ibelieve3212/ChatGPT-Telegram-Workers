@@ -205,8 +205,8 @@ class ConfigMerger {
     }
   }
 }
-const BUILD_TIMESTAMP = 1797470760;
-const BUILD_VERSION = "085c0c2";
+const BUILD_TIMESTAMP = 1797472894;
+const BUILD_VERSION = "1638937";
 function createAgentUserConfig() {
   return Object.assign(
     {},
@@ -9028,7 +9028,9 @@ async function sendReply(body, message, context, isCurrent) {
 async function generateReply(message, context, active, chatOnly = false) {
   const { botId } = context.SHARE_CONTEXT;
   const key = feedKey(botId, message);
-  const input = (message.text || message.caption || "").trim();
+  const rawInput = (message.text || message.caption || "").trim();
+  const quoted = (message.reply_to_message?.text || message.reply_to_message?.caption || "").trim();
+  const input = rawInput || quoted;
   const agent = loadChatLLM(context.USER_CONFIG);
   if (!agent) return null;
   const current = projectMessage(botId, message, false, context.albumMessages);
